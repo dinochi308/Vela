@@ -1,36 +1,51 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FileText, Search, X } from 'lucide-react';
+import { Clock, FileText, RotateCcw, Search, X } from 'lucide-react';
 import type { StylePreset, Translations } from '../i18n/translations';
 import type { MarkdownDocument, OutlineHeading } from '../types/document';
+import { formatRecentTime } from '../utils/recentFiles';
+import type { RecentFileEntry } from '../utils/recentFiles';
 import { getTabDisplayName } from '../utils/tabRename';
 
 export interface QuickFindModalProps {
   readonly open: boolean;
   readonly documents: readonly MarkdownDocument[];
   readonly headings: readonly OutlineHeading[];
+  readonly recentFiles?: readonly RecentFileEntry[];
   readonly stylePreset: StylePreset;
   readonly onClose: () => void;
   readonly onSelectDocument: (id: string) => void;
   readonly onJumpToHeading: (headingId: string) => void;
+  readonly onOpenRecentFile?: (filePath: string) => void;
+  readonly onRemoveRecentFile?: (filePath: string) => void;
+  readonly onRestoreRecentFile?: (entry: RecentFileEntry) => void;
+  readonly onClearRecentFiles?: () => void;
   readonly t: Translations;
 }
 
 type QuickFindItem =
   | { readonly kind: 'doc'; readonly doc: MarkdownDocument }
-  | { readonly kind: 'heading'; readonly heading: OutlineHeading };
+  | { readonly kind: 'heading'; readonly heading: OutlineHeading }
+  | { readonly kind: 'recent'; readonly entry: RecentFileEntry };
 
 export function QuickFindModal({
   open,
   documents,
   headings,
+  recentFiles,
   stylePreset,
   onClose,
   onSelectDocument,
   onJumpToHeading,
+  onOpenRecentFile,
+  onRemoveRecentFile,
+  onRestoreRecentFile,
+  onClearRecentFiles,
   t,
 }: QuickFindModalProps) {
   const [query, setQuery] = useState('');
   const [activeIdx, setActiveIdx] = useState(0);
+  const [lastRemoved, setLastRemoved] = useState<RecentFileEntry | null>(null);
+  const [clearArmed, setClearArmed] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const isSwiss = stylePreset === 'swiss';
   const isMono = stylePreset === 'mono';
@@ -58,6 +73,8 @@ export function QuickFindModal({
     if (open) {
       setQuery('');
       setActiveIdx(0);
+      setLastRemoved(null);
+      setClearArmed(false);
       window.setTimeout(() => inputRef.current?.focus(), 20);
     }
   }, [open]);
@@ -81,12 +98,22 @@ export function QuickFindModal({
     return headings.filter((h) => h.text.toLowerCase().includes(q));
   }, [headings, query]);
 
+  const matchedRecents = useMemo(() => {
+    const recents = recentFiles ?? [];
+    const q = query.trim().toLowerCase();
+    if (!q) return recents;
+    return recents.filter(
+      (r) => r.name.toLowerCase().includes(q) || r.filePath.toLowerCase().includes(q)
+    );
+  }, [recentFiles, query]);
+
   const flatItems = useMemo<QuickFindItem[]>(() => {
     return [
       ...matchedDocs.map((doc) => ({ kind: 'doc' as const, doc })),
+      ...matchedRecents.map((entry) => ({ kind: 'recent' as const, entry })),
       ...matchedHeadings.map((heading) => ({ kind: 'heading' as const, heading })),
     ];
-  }, [matchedDocs, matchedHeadings]);
+  }, [matchedDocs, matchedRecents, matchedHeadings]);
 
   useEffect(() => {
     setActiveIdx(0);
@@ -111,6 +138,8 @@ export function QuickFindModal({
         const item = flatItems[activeIdx] ?? flatItems[0];
         if (item.kind === 'doc') {
           onSelectDocument(item.doc.id);
+        } else if (item.kind === 'recent') {
+          onOpenRecentFile?.(item.entry.filePath);
         } else {
           onJumpToHeading(item.heading.id);
         }
@@ -119,7 +148,7 @@ export function QuickFindModal({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose, flatItems, activeIdx, onSelectDocument, onJumpToHeading]);
+  }, [open, onClose, flatItems, activeIdx, onSelectDocument, onJumpToHeading, onOpenRecentFile]);
 
   if (!open) return null;
 
@@ -197,13 +226,103 @@ export function QuickFindModal({
             </div>
           )}
 
+          {(recentFiles ?? []).length > 0 && (
+            <div>
+              <div className="flex items-center justify-between px-2.5 py-1">
+                <span className="text-[10px] font-mono uppercase tracking-widest text-on-surface-muted">
+                  {t.recentFiles}
+                </span>
+                <span className="flex items-center gap-1">
+                  {lastRemoved && onRestoreRecentFile && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onRestoreRecentFile(lastRemoved);
+                        setLastRemoved(null);
+                      }}
+                      className="text-[10px] font-mono text-accent hover:underline"
+                    >
+                      <RotateCcw className="mr-0.5 inline w-3 h-3" strokeWidth={1.5} />
+                      {t.recentUndo}
+                    </button>
+                  )}
+                  {onClearRecentFiles && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!clearArmed) {
+                          setClearArmed(true);
+                          return;
+                        }
+                        onClearRecentFiles();
+                        setLastRemoved(null);
+                        setClearArmed(false);
+                      }}
+                      className={`text-[10px] font-mono px-1.5 py-0.5 rounded-[3px] border ${
+                        clearArmed
+                          ? 'border-accent text-accent'
+                          : 'border-outline-variant text-on-surface-muted hover:text-on-surface'
+                      }`}
+                    >
+                      {clearArmed ? t.recentClearConfirm : t.recentClearAll}
+                    </button>
+                  )}
+                </span>
+              </div>
+              {matchedRecents.map((entry, rIdx) => {
+                const flatIndex = matchedDocs.length + rIdx;
+                const isHighlighted = flatIndex === activeIdx;
+                return (
+                  <div key={`recent-${entry.filePath}`} className="relative">
+                    <button
+                      type="button"
+                      onMouseEnter={() => setActiveIdx(flatIndex)}
+                      onClick={() => {
+                        onOpenRecentFile?.(entry.filePath);
+                        onClose();
+                      }}
+                      className={`w-full flex items-center justify-between pr-8 px-2.5 py-2 text-xs transition-colors ${itemRadiusCls} ${
+                        isHighlighted
+                          ? 'bg-surface-container-highest text-on-surface'
+                          : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-variant'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2 font-mono min-w-0">
+                        <Clock className="w-3.5 h-3.5 text-accent flex-shrink-0" strokeWidth={1.5} />
+                        <span className="truncate">{entry.name}</span>
+                      </span>
+                      <span className="text-[10px] font-mono text-on-surface-muted flex-shrink-0 ml-2">
+                        {formatRecentTime(entry.lastOpenedAt)}
+                      </span>
+                    </button>
+                    {onRemoveRecentFile && (
+                      <button
+                        type="button"
+                        aria-label={t.recentRemoveTitle}
+                        title={t.recentRemoveTitle}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onRemoveRecentFile(entry.filePath);
+                          setLastRemoved(entry);
+                        }}
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 text-on-surface-muted hover:text-on-surface hover:bg-surface-variant rounded-[3px]"
+                      >
+                        <X className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
           {matchedHeadings.length > 0 && (
             <div>
               <div className="px-2.5 py-1 text-[10px] font-mono uppercase tracking-widest text-on-surface-muted">
                 {t.quickFindHeadings}
               </div>
               {matchedHeadings.map((h, hIdx) => {
-                const flatIndex = matchedDocs.length + hIdx;
+                const flatIndex = matchedDocs.length + matchedRecents.length + hIdx;
                 const isHighlighted = flatIndex === activeIdx;
                 return (
                   <button
@@ -232,11 +351,13 @@ export function QuickFindModal({
             </div>
           )}
 
-          {matchedDocs.length === 0 && matchedHeadings.length === 0 && (
-            <div className="py-8 text-center text-xs text-on-surface-muted">
-              {t.quickFindEmpty(query)}
-            </div>
-          )}
+          {matchedDocs.length === 0 &&
+            matchedRecents.length === 0 &&
+            matchedHeadings.length === 0 && (
+              <div className="py-8 text-center text-xs text-on-surface-muted">
+                {t.quickFindEmpty(query)}
+              </div>
+            )}
         </div>
 
         {/* Keyboard Shortcut Footer Bar (Audit #14) */}

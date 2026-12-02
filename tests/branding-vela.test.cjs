@@ -111,6 +111,7 @@ test('package.json, README.md, index.html, i18n, and Electron files use Vela bra
   const expectedIpcChannels = [
     'vela:get-initial-files',
     'vela:open-file',
+    'vela:read-file-by-path',
     'vela:save-as-file',
     'vela:save-file',
   ];

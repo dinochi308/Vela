@@ -115,6 +115,23 @@ if (!gotLock) {
     return payloads;
   });
 
+  // Re-open a file from the renderer's "recent files" list. The path was
+  // originally opened by an explicit user action (double-click, picker, or
+  // CLI), so it is treated as user-authorized for reading. Reads are still
+  // restricted to markdown/text extensions and go through the same
+  // readMarkdownPayload path, which registers the file into the session
+  // whitelist (enabling save-back for this session, same as any open).
+  ipcMain.handle('vela:read-file-by-path', (_event, filePath) => {
+    if (typeof filePath !== 'string' || filePath.trim().length === 0) return null;
+    if (!isMarkdownPath(filePath)) return null;
+    try {
+      if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) return null;
+    } catch {
+      return null;
+    }
+    return readMarkdownPayload(filePath);
+  });
+
   ipcMain.handle('vela:save-file', (_event, payload) => {
     return handleSaveFile(payload);
   });

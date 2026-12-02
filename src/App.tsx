@@ -51,6 +51,11 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
     saveAsActiveDocument,
     resetSamples,
     statusToast,
+    recentFiles,
+    openRecentFile,
+    removeRecentFileEntry,
+    clearRecentFileEntries,
+    restoreRecentFile,
   } = useDocuments(t);
 
   const [viewMode, setViewMode] = useState<ViewMode>(initialViewMode);
@@ -621,10 +626,15 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
         open={quickFindOpen}
         documents={documents}
         headings={headings}
+        recentFiles={recentFiles}
         stylePreset={stylePreset}
         onClose={() => setQuickFindOpen(false)}
         onSelectDocument={setActiveId}
         onJumpToHeading={handleJumpToHeading}
+        onOpenRecentFile={(filePath) => void openRecentFile(filePath)}
+        onRemoveRecentFile={removeRecentFileEntry}
+        onRestoreRecentFile={restoreRecentFile}
+        onClearRecentFiles={clearRecentFileEntries}
         t={t}
       />
     </div>

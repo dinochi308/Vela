@@ -2,6 +2,11 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('velaDesktop', {
   getInitialFiles: () => ipcRenderer.invoke('vela:get-initial-files'),
+  readFileByPath: (filePath) => {
+    // Only pass a plain string across the bridge (no structured payloads).
+    if (typeof filePath !== 'string') return Promise.resolve(null);
+    return ipcRenderer.invoke('vela:read-file-by-path', filePath);
+  },
   saveFile: (filePath, content) =>
     ipcRenderer.invoke('vela:save-file', { filePath, content }),
   saveAsFile: (payload) => {
