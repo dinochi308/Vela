@@ -1,7 +1,7 @@
 const { app, BrowserWindow, dialog, ipcMain, shell } = require('electron');
 const fs = require('fs');
 const path = require('path');
-const { isMarkdownPath, createFileOps } = require('./fileOps.cjs');
+const { isMarkdownPath, filterMarkdownArgv, createFileOps } = require('./fileOps.cjs');
 const { applyLegacyUserDataPath } = require('./userDataPath.cjs');
 
 // Keep Vela as the runtime app name while pinning userData to the legacy
@@ -17,18 +17,6 @@ const {
   handleSaveFile,
   handleSaveAsFile,
 } = createFileOps({ fsModule: fs });
-
-function extractMarkdownArgs(argv) {
-  return (argv || []).filter((arg) => {
-    if (!arg || arg.startsWith('-')) return false;
-    if (!isMarkdownPath(arg)) return false;
-    try {
-      return fs.existsSync(arg) && fs.statSync(arg).isFile();
-    } catch {
-      return false;
-    }
-  });
-}
 
 function sendFilesToWindow(paths) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
@@ -88,16 +76,34 @@ const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
 } else {
-  pendingFilePaths = extractMarkdownArgs(process.argv.slice(1));
+  pendingFilePaths = filterMarkdownArgv(process.argv.slice(1), fs);
 
   app.on('second-instance', (_event, commandLine) => {
-    const files = extractMarkdownArgs(commandLine.slice(1));
+    const files = filterMarkdownArgv(commandLine.slice(1), fs);
     if (mainWindow) {
       if (mainWindow.isMinimized()) mainWindow.restore();
       mainWindow.focus();
       if (files.length > 0) {
         sendFilesToWindow(files);
       }
+    }
+  });
+
+  // macOS: files opened via Finder double-click or "Open with" arrive here.
+  // Before the window exists (or while loading), queue them for the initial
+  // handshake; afterwards push them straight into the existing window.
+  app.on('open-file', (event, filePath) => {
+    event.preventDefault();
+    if (!isMarkdownPath(filePath)) return;
+    try {
+      if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) return;
+    } catch {
+      return;
+    }
+    if (app.isReady() && mainWindow && !mainWindow.isDestroyed()) {
+      sendFilesToWindow([filePath]);
+    } else {
+      pendingFilePaths.push(filePath);
     }
   });
 

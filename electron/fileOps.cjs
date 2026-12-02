@@ -17,9 +17,42 @@ function isMarkdownPath(p) {
   return (
     lower.endsWith('.md') ||
     lower.endsWith('.markdown') ||
+    lower.endsWith('.mdown') ||
+    lower.endsWith('.mkd') ||
     lower.endsWith('.mdx') ||
     lower.endsWith('.txt')
   );
+}
+
+// Windows double-click / "Open with" launch may pass quoted paths as a single
+// argv entry (e.g. "C:\my docs\note.md"). Strip matching surrounding quotes.
+function stripPathQuotes(p) {
+  if (!p || typeof p !== 'string') return p;
+  const trimmed = p.trim();
+  if (trimmed.length >= 2) {
+    const first = trimmed[0];
+    const last = trimmed[trimmed.length - 1];
+    if ((first === '"' && last === '"') || (first === "'" && last === "'")) {
+      return trimmed.slice(1, -1);
+    }
+  }
+  return trimmed;
+}
+
+// Filters a command-line argv array down to markdown files the user explicitly
+// opened (double-click, "Open with", CLI). A path passed this way is treated
+// as user-authorized for reading. fsLike is injectable for unit tests.
+function filterMarkdownArgv(argv, fsLike) {
+  const fsModule = fsLike || fs;
+  return (argv || []).map(stripPathQuotes).filter((arg) => {
+    if (!arg || arg.startsWith('-')) return false;
+    if (!isMarkdownPath(arg)) return false;
+    try {
+      return fsModule.existsSync(arg) && fsModule.statSync(arg).isFile();
+    } catch {
+      return false;
+    }
+  });
 }
 
 function resolveDefaultSavePath(options, isAllowedPath) {
@@ -105,7 +138,7 @@ function createFileOps({ fsModule = fs, platform = process.platform } = {}) {
       if (!isMarkdownPath(filePath)) {
         return {
           ok: false,
-          error: 'save rejected: extension must be .md/.markdown/.mdx/.txt',
+          error: 'save rejected: extension must be .md/.markdown/.mdown/.mkd/.mdx/.txt',
         };
       }
       if (!isAllowedSavePath(filePath)) {
@@ -155,7 +188,7 @@ function createFileOps({ fsModule = fs, platform = process.platform } = {}) {
         return {
           ok: false,
           canceled: false,
-          error: 'save-as rejected: extension must be .md/.markdown/.mdx/.txt',
+          error: 'save-as rejected: extension must be .md/.markdown/.mdown/.mkd/.mdx/.txt',
         };
       }
 
@@ -190,6 +223,8 @@ function createFileOps({ fsModule = fs, platform = process.platform } = {}) {
 module.exports = {
   MARKDOWN_SAVE_FILTERS,
   isMarkdownPath,
+  stripPathQuotes,
+  filterMarkdownArgv,
   sanitizeFileName,
   resolveDefaultSavePath,
   createFileOps,

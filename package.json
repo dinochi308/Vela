@@ -12,7 +12,7 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/electron-save-as.test.cjs tests/web-save-as.test.ts tests/branding-vela.test.cjs tests/storage-migration.test.ts tests/preview-click-to-edit.test.ts tests/tab-rename.test.ts",
+    "test": "node --test tests/electron-save-as.test.cjs tests/web-save-as.test.ts tests/branding-vela.test.cjs tests/storage-migration.test.ts tests/preview-click-to-edit.test.ts tests/tab-rename.test.ts tests/cli-file-open.test.cjs",
     "icons:generate": "node scripts/generate-icons.mjs",
     "electron:build": "npm run build && electron-builder --win nsis"
   },
@@ -36,6 +36,18 @@
       },
       {
         "ext": "markdown",
+        "name": "Markdown Document",
+        "icon": "build/icon.ico",
+        "role": "Editor"
+      },
+      {
+        "ext": "mdown",
+        "name": "Markdown Document",
+        "icon": "build/icon.ico",
+        "role": "Editor"
+      },
+      {
+        "ext": "mkd",
         "name": "Markdown Document",
         "icon": "build/icon.ico",
         "role": "Editor"
