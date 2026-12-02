@@ -1,0 +1,91 @@
+import { ListTree } from 'lucide-react';
+import type { Translations } from '../i18n/translations';
+import { buildTocTree } from '../utils/toc';
+import type { TocNode } from '../utils/toc';
+import type { OutlineHeading } from '../types/document';
+
+export interface TocSidebarProps {
+  readonly headings: readonly OutlineHeading[];
+  readonly activeHeadingId: string | null;
+  readonly onJumpToHeading: (headingId: string) => void;
+  readonly t: Translations;
+}
+
+const LEVEL_INDENT = ['pl-2.5', 'pl-5', 'pl-8'] as const;
+
+function TocItem({ node, depth, activeHeadingId, onJumpToHeading, t }: {
+  node: TocNode;
+  depth: number;
+  activeHeadingId: string | null;
+  onJumpToHeading: (headingId: string) => void;
+  t: Translations;
+}) {
+  const { heading } = node;
+  const isActive = heading.id === activeHeadingId;
+  const indent = LEVEL_INDENT[Math.min(Math.max(depth, 0), LEVEL_INDENT.length - 1)];
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => onJumpToHeading(heading.id)}
+        title={heading.text}
+        aria-current={isActive ? 'true' : undefined}
+        className={`w-full text-left text-xs leading-snug transition-colors truncate py-1 pr-2 ${indent} ${
+          isActive
+            ? 'text-accent font-medium'
+            : 'text-on-surface-muted hover:text-on-surface'
+        }`}
+      >
+        {heading.text}
+      </button>
+      {node.children.length > 0 && (
+        <ul>
+          {node.children.map((child) => (
+            <TocItem
+              key={child.heading.id}
+              node={child}
+              depth={depth + 1}
+              activeHeadingId={activeHeadingId}
+              onJumpToHeading={onJumpToHeading}
+              t={t}
+            />
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
+
+export function TocSidebar({
+  headings,
+  activeHeadingId,
+  onJumpToHeading,
+  t,
+}: TocSidebarProps) {
+  if (headings.length === 0) return null;
+  const tree = buildTocTree(headings);
+
+  return (
+    <nav
+      aria-label={t.tocTitle}
+      className="flex-shrink-0 w-52 h-full overflow-y-auto border-r border-outline-variant bg-surface-container-low py-3"
+    >
+      <div className="flex items-center gap-1.5 px-2.5 pb-2 text-[10px] font-mono uppercase tracking-widest text-on-surface-muted">
+        <ListTree className="w-3.5 h-3.5" strokeWidth={1.5} />
+        <span>{t.tocTitle}</span>
+      </div>
+      <ul>
+        {tree.map((node) => (
+          <TocItem
+            key={node.heading.id}
+            node={node}
+            depth={0}
+            activeHeadingId={activeHeadingId}
+            onJumpToHeading={onJumpToHeading}
+            t={t}
+          />
+        ))}
+      </ul>
+    </nav>
+  );
+}
