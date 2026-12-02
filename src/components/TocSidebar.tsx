@@ -69,9 +69,9 @@ export function TocSidebar({
   if (headings.length === 0) return null;
   const tree = buildTocTree(headings);
 
-  // Collapsed: a slim rail that keeps the expand button reachable without
-  // shifting the preview's vertical layout (horizontal change only, so the
-  // scroll-sync offsets stay valid).
+  // Collapsed: a slim rail that keeps the expand button reachable. Note that
+  // collapsing reflows the preview and shifts heading positions vertically;
+  // App re-measures the scroll offsets whenever the collapsed state changes.
   if (collapsed) {
     return (
       <div className="flex-shrink-0 w-9 h-full flex flex-col items-center border-r border-outline-variant bg-surface-container-low py-3">
