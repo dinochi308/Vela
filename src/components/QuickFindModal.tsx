@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Clock, FileText, RotateCcw, Search, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Clock, FileText, RotateCcw, Search, X } from 'lucide-react';
 import type { StylePreset, Translations } from '../i18n/translations';
 import type { MarkdownDocument, OutlineHeading } from '../types/document';
 import { formatRecentTime } from '../utils/recentFiles';
 import type { RecentFileEntry } from '../utils/recentFiles';
 import { getTabDisplayName } from '../utils/tabRename';
+
+const RECENT_SECTION_COLLAPSED_KEY = 'vela-recent-section-collapsed';
 
 export interface QuickFindModalProps {
   readonly open: boolean;
@@ -46,7 +48,26 @@ export function QuickFindModal({
   const [activeIdx, setActiveIdx] = useState(0);
   const [lastRemoved, setLastRemoved] = useState<RecentFileEntry | null>(null);
   const [clearArmed, setClearArmed] = useState(false);
+  const [recentCollapsed, setRecentCollapsed] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem(RECENT_SECTION_COLLAPSED_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const toggleRecentCollapsed = () => {
+    setRecentCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(RECENT_SECTION_COLLAPSED_KEY, next ? '1' : '0');
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
   const isSwiss = stylePreset === 'swiss';
   const isMono = stylePreset === 'mono';
   const isTerminal = stylePreset === 'terminal';
@@ -100,12 +121,13 @@ export function QuickFindModal({
 
   const matchedRecents = useMemo(() => {
     const recents = recentFiles ?? [];
+    if (recentCollapsed) return [];
     const q = query.trim().toLowerCase();
     if (!q) return recents;
     return recents.filter(
       (r) => r.name.toLowerCase().includes(q) || r.filePath.toLowerCase().includes(q)
     );
-  }, [recentFiles, query]);
+  }, [recentFiles, query, recentCollapsed]);
 
   const flatItems = useMemo<QuickFindItem[]>(() => {
     return [
@@ -246,7 +268,7 @@ export function QuickFindModal({
                       {t.recentUndo}
                     </button>
                   )}
-                  {onClearRecentFiles && (
+                  {onClearRecentFiles && !recentCollapsed && (
                     <button
                       type="button"
                       onClick={() => {
@@ -265,6 +287,21 @@ export function QuickFindModal({
                       }`}
                     >
                       {clearArmed ? t.recentClearConfirm : t.recentClearAll}
+                    </button>
+                  )}
+                  {(recentFiles ?? []).length > 0 && (
+                    <button
+                      type="button"
+                      onClick={toggleRecentCollapsed}
+                      aria-label={recentCollapsed ? t.recentSectionShow : t.recentSectionHide}
+                      title={recentCollapsed ? t.recentSectionShow : t.recentSectionHide}
+                      className="p-0.5 text-on-surface-muted hover:text-on-surface hover:bg-surface-variant rounded-[3px] transition-colors"
+                    >
+                      {recentCollapsed ? (
+                        <ChevronDown className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      ) : (
+                        <ChevronUp className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      )}
                     </button>
                   )}
                 </span>
@@ -352,8 +389,17 @@ export function QuickFindModal({
           )}
 
           {matchedDocs.length === 0 &&
-            matchedRecents.length === 0 &&
-            matchedHeadings.length === 0 && (
+            matchedHeadings.length === 0 &&
+            (recentFiles ?? []).length === 0 && (
+              <div className="py-8 text-center text-xs text-on-surface-muted">
+                {t.quickFindEmpty(query)}
+              </div>
+            )}
+          {matchedDocs.length === 0 &&
+            matchedHeadings.length === 0 &&
+            (recentFiles ?? []).length > 0 &&
+            !recentCollapsed &&
+            matchedRecents.length === 0 && (
               <div className="py-8 text-center text-xs text-on-surface-muted">
                 {t.quickFindEmpty(query)}
               </div>

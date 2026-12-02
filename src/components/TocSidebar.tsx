@@ -1,4 +1,4 @@
-import { ListTree } from 'lucide-react';
+import { ListTree, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import type { Translations } from '../i18n/translations';
 import { buildTocTree } from '../utils/toc';
 import type { TocNode } from '../utils/toc';
@@ -7,6 +7,8 @@ import type { OutlineHeading } from '../types/document';
 export interface TocSidebarProps {
   readonly headings: readonly OutlineHeading[];
   readonly activeHeadingId: string | null;
+  readonly collapsed: boolean;
+  readonly onToggleCollapsed: () => void;
   readonly onJumpToHeading: (headingId: string) => void;
   readonly t: Translations;
 }
@@ -59,20 +61,55 @@ function TocItem({ node, depth, activeHeadingId, onJumpToHeading, t }: {
 export function TocSidebar({
   headings,
   activeHeadingId,
+  collapsed,
+  onToggleCollapsed,
   onJumpToHeading,
   t,
 }: TocSidebarProps) {
   if (headings.length === 0) return null;
   const tree = buildTocTree(headings);
 
+  // Collapsed: a slim rail that keeps the expand button reachable without
+  // shifting the preview's vertical layout (horizontal change only, so the
+  // scroll-sync offsets stay valid).
+  if (collapsed) {
+    return (
+      <div className="flex-shrink-0 w-9 h-full flex flex-col items-center border-r border-outline-variant bg-surface-container-low py-3">
+        <button
+          type="button"
+          onClick={onToggleCollapsed}
+          title={t.tocExpand}
+          aria-label={t.tocExpand}
+          className="p-1.5 text-on-surface-muted hover:text-on-surface hover:bg-surface-variant rounded-md transition-colors"
+        >
+          <PanelLeftOpen className="w-4 h-4" strokeWidth={1.5} />
+        </button>
+        <div className="mt-3 text-accent">
+          <ListTree className="w-4 h-4" strokeWidth={1.5} />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <nav
       aria-label={t.tocTitle}
       className="flex-shrink-0 w-52 h-full overflow-y-auto border-r border-outline-variant bg-surface-container-low py-3"
     >
-      <div className="flex items-center gap-1.5 px-2.5 pb-2 text-[10px] font-mono uppercase tracking-widest text-on-surface-muted">
-        <ListTree className="w-3.5 h-3.5" strokeWidth={1.5} />
-        <span>{t.tocTitle}</span>
+      <div className="flex items-center justify-between px-2.5 pb-2">
+        <span className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-widest text-on-surface-muted">
+          <ListTree className="w-3.5 h-3.5" strokeWidth={1.5} />
+          <span>{t.tocTitle}</span>
+        </span>
+        <button
+          type="button"
+          onClick={onToggleCollapsed}
+          title={t.tocCollapse}
+          aria-label={t.tocCollapse}
+          className="p-1 text-on-surface-muted hover:text-on-surface hover:bg-surface-variant rounded-[3px] transition-colors"
+        >
+          <PanelLeftClose className="w-3.5 h-3.5" strokeWidth={1.5} />
+        </button>
       </div>
       <ul>
         {tree.map((node) => (

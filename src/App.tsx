@@ -19,6 +19,7 @@ import { getTabDisplayName, isTabRenameInputTarget } from './utils/tabRename';
 
 const FONT_SIZE_STORAGE_KEY = STORAGE_KEYS.fontSize.key;
 const LEGACY_FONT_SIZE_STORAGE_KEY = STORAGE_KEYS.fontSize.legacyKey;
+const TOC_COLLAPSED_STORAGE_KEY = 'vela-toc-collapsed';
 
 export interface AppProps {
   readonly initialViewMode?: ViewMode;
@@ -115,6 +116,27 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
   const [activeTocHeadingId, setActiveTocHeadingId] = useState<string | null>(null);
   const tocOffsetsRef = useRef<{ id: string; top: number }[]>([]);
   const tocRafRef = useRef<number | null>(null);
+
+  // Collapsed state persists so the panel remembers itself across sessions.
+  const [tocCollapsed, setTocCollapsed] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem(TOC_COLLAPSED_STORAGE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleTocCollapsed = useCallback(() => {
+    setTocCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(TOC_COLLAPSED_STORAGE_KEY, next ? '1' : '0');
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, []);
 
   const refreshTocOffsets = useCallback(() => {
     const container = viewerScrollRef.current;
@@ -483,6 +505,8 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
           <TocSidebar
             headings={headings}
             activeHeadingId={activeTocHeadingId}
+            collapsed={tocCollapsed}
+            onToggleCollapsed={toggleTocCollapsed}
             onJumpToHeading={handleJumpToHeading}
             t={t}
           />

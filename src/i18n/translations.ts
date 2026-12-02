@@ -87,6 +87,10 @@ export interface Translations {
   readonly recentRemoveTitle: string;
   readonly toastRecentMissing: (name: string) => string;
   readonly tocTitle: string;
+  readonly tocExpand: string;
+  readonly tocCollapse: string;
+  readonly recentSectionShow: string;
+  readonly recentSectionHide: string;
   readonly findInDocPlaceholder: string;
   readonly findNoMatch: string;
   readonly findPrev: string;
@@ -198,6 +202,10 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     recentRemoveTitle: '從最近列表移除',
     toastRecentMissing: (name) => `檔案不存在或已移除：${name}`,
     tocTitle: '目錄',
+    tocExpand: '展開目錄',
+    tocCollapse: '收起目錄',
+    recentSectionShow: '展開最近開啟',
+    recentSectionHide: '收起最近開啟',
     findInDocPlaceholder: '搜尋本頁文字...',
     findNoMatch: '無相符',
     findPrev: '上一個 (Shift+Enter)',
@@ -307,6 +315,10 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     recentRemoveTitle: 'Remove from recent list',
     toastRecentMissing: (name) => `File not found: ${name}`,
     tocTitle: 'Outline',
+    tocExpand: 'Expand outline',
+    tocCollapse: 'Collapse outline',
+    recentSectionShow: 'Show recent files',
+    recentSectionHide: 'Hide recent files',
     findInDocPlaceholder: 'Find in document...',
     findNoMatch: '0 / 0',
     findPrev: 'Previous (Shift+Enter)',
