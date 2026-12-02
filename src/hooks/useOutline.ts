@@ -11,6 +11,23 @@ export function slugifyHeading(text: string): string {
     .replace(/-+/g, '-');
 }
 
+/**
+ * Extracts the plain text of an inline-markdown heading snippet so the
+ * outline matches what the renderer's extractNodeText sees. The rendering
+ * pipeline (React nodes) is authoritative: images render no text, links
+ * render their label, and HTML entities render decoded.
+ */
+export function extractPlainHeadingText(raw: string): string {
+  return raw
+    .replace(/!\[([^\]]*)\]\(([^)]*)\)/g, '')
+    .replace(/\[([^\]]*)\]\(([^)]*)\)/g, '$1')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
+}
+
 export function useOutline(content: string): {
   headings: OutlineHeading[];
   stats: DocumentStats;
@@ -36,7 +53,11 @@ export function useOutline(content: string): {
       const headingMatch = /^(#{1,3})\s+(.+?)\s*#*$/.exec(line);
       if (headingMatch) {
         const level = headingMatch[1].length as 1 | 2 | 3;
-        const cleanText = headingMatch[2].replace(/[`*_~]/g, '').trim();
+        // Same text-extraction result the preview renderer produces, so
+        // slugs (and therefore TOC anchor IDs) always line up.
+        const cleanText = extractPlainHeadingText(headingMatch[2])
+          .replace(/[`*_~]/g, '')
+          .trim();
         const baseSlug = slugifyHeading(cleanText) || `section-${headings.length + 1}`;
         const seen = slugCounts.get(baseSlug) ?? 0;
         slugCounts.set(baseSlug, seen + 1);

@@ -2,6 +2,8 @@ const { app, BrowserWindow, dialog, ipcMain, shell } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { isMarkdownPath, filterMarkdownArgv, createFileOps } = require('./fileOps.cjs');
+const { createRecentFileService } = require('./recentFiles.cjs');
+const { createPendingFileQueue } = require('./pendingFiles.cjs');
 const { applyLegacyUserDataPath } = require('./userDataPath.cjs');
 
 // Keep Vela as the runtime app name while pinning userData to the legacy
@@ -10,7 +12,10 @@ app.setName('Vela');
 applyLegacyUserDataPath(app);
 
 let mainWindow = null;
-let pendingFilePaths = [];
+// Tracks whether the renderer finished mounting (first get-initial-files
+// handshake). Until then, files arriving from the OS must be queued, never
+// sent — webContents.send would silently drop them.
+let rendererReady = false;
 
 const {
   readMarkdownPayload,
@@ -18,13 +23,45 @@ const {
   handleSaveAsFile,
 } = createFileOps({ fsModule: fs });
 
+// Authoritative recent-files list: main-process owned, persisted in userData.
+// vela:read-file-by-path only serves paths present in this list, so a
+// compromised renderer cannot read (and then write via the whitelist) files
+// the user never opened. The renderer's localStorage copy is display-only.
+const recentFilesService = createRecentFileService({
+  fsModule: fs,
+  storagePath: path.join(app.getPath('userData'), 'recent-files.json'),
+  fileOps: { readMarkdownPayload },
+});
+
+// Files that arrived before the renderer was ready; drained by the
+// get-initial-files handshake. Deduplicated so argv + macOS open-file for
+// the same path never open two tabs.
+const pendingFileQueue = createPendingFileQueue();
+
 function sendFilesToWindow(paths) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   for (const p of paths) {
     const payload = readMarkdownPayload(p);
     if (payload) {
+      // Successful read = the user is actually opening this file; record it
+      // in the authoritative recent list (renderer mirrors it for display).
+      recentFilesService.addPath(p);
       mainWindow.webContents.send('vela:open-file', payload);
     }
+  }
+}
+
+// Files coming from the OS (argv, second-instance, open-file). Ready = window
+// exists and renderer mounted; otherwise queue for the handshake. Queued
+// files are opened once get-initial-files drains the queue.
+function routeIncomingFiles(paths) {
+  if (paths.length === 0) return;
+  if (mainWindow && !mainWindow.isDestroyed() && rendererReady) {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.focus();
+    sendFilesToWindow(paths);
+  } else {
+    pendingFileQueue.pushMany(paths);
   }
 }
 
@@ -76,22 +113,16 @@ const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
 } else {
-  pendingFilePaths = filterMarkdownArgv(process.argv.slice(1), fs);
+  pendingFileQueue.pushMany(filterMarkdownArgv(process.argv.slice(1), fs));
 
   app.on('second-instance', (_event, commandLine) => {
     const files = filterMarkdownArgv(commandLine.slice(1), fs);
-    if (mainWindow) {
-      if (mainWindow.isMinimized()) mainWindow.restore();
-      mainWindow.focus();
-      if (files.length > 0) {
-        sendFilesToWindow(files);
-      }
-    }
+    routeIncomingFiles(files);
   });
 
   // macOS: files opened via Finder double-click or "Open with" arrive here.
-  // Before the window exists (or while loading), queue them for the initial
-  // handshake; afterwards push them straight into the existing window.
+  // Deduplicated against the queue so argv + open-file for the same path
+  // never produce two tabs.
   app.on('open-file', (event, filePath) => {
     event.preventDefault();
     if (!isMarkdownPath(filePath)) return;
@@ -100,36 +131,31 @@ if (!gotLock) {
     } catch {
       return;
     }
-    if (app.isReady() && mainWindow && !mainWindow.isDestroyed()) {
-      sendFilesToWindow([filePath]);
-    } else {
-      pendingFilePaths.push(filePath);
-    }
+    if (pendingFileQueue.has(filePath)) return;
+    routeIncomingFiles([filePath]);
   });
 
   ipcMain.handle('vela:get-initial-files', () => {
-    const payloads = pendingFilePaths
-      .map(readMarkdownPayload)
-      .filter(Boolean);
-    pendingFilePaths = [];
+    const queued = pendingFileQueue.drain();
+    const payloads = [];
+    for (const p of queued) {
+      const payload = readMarkdownPayload(p);
+      if (payload) {
+        recentFilesService.addPath(p);
+        payloads.push(payload);
+      }
+    }
+    rendererReady = true;
     return payloads;
   });
 
-  // Re-open a file from the renderer's "recent files" list. The path was
-  // originally opened by an explicit user action (double-click, picker, or
-  // CLI), so it is treated as user-authorized for reading. Reads are still
-  // restricted to markdown/text extensions and go through the same
-  // readMarkdownPayload path, which registers the file into the session
-  // whitelist (enabling save-back for this session, same as any open).
+  // Re-open a file from the recent list. Access is granted ONLY against the
+  // main-process authoritative list (paths the user actually opened before);
+  // anything else is rejected before any I/O. A successful read goes through
+  // readMarkdownPayload — same size cap, and it registers the path into the
+  // session write whitelist because this call is the open-as-tab action.
   ipcMain.handle('vela:read-file-by-path', (_event, filePath) => {
-    if (typeof filePath !== 'string' || filePath.trim().length === 0) return null;
-    if (!isMarkdownPath(filePath)) return null;
-    try {
-      if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) return null;
-    } catch {
-      return null;
-    }
-    return readMarkdownPayload(filePath);
+    return recentFilesService.openByPath(filePath);
   });
 
   ipcMain.handle('vela:save-file', (_event, payload) => {

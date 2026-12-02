@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { buildTocTree, pickActiveHeading } from '../src/utils/toc.ts';
+import { extractPlainHeadingText, slugifyHeading } from '../src/hooks/useOutline.ts';
 import type { OutlineHeading } from '../src/types/document.ts';
 
 function h(id: string, level: 1 | 2 | 3): OutlineHeading {
@@ -90,4 +91,31 @@ test('pickActiveHeading handles empty offsets and custom thresholds', () => {
   // scrollTop 50 + threshold 200 = 250 reaches b's top (200); threshold 100 does not
   assert.equal(pickActiveHeading(offsets, 50, 200), 'b');
   assert.equal(pickActiveHeading(offsets, 50, 100), 'a');
+});
+
+// The renderer pipeline (extractNodeText over React nodes) is the authority:
+// images render no text, links render their label, entities render decoded.
+test('outline heading extraction matches renderer output for inline links', () => {
+  assert.equal(extractPlainHeadingText('[Setup](https://example.com)'), 'Setup');
+  // A heading with an inline link must produce the same slug as the renderer
+  const rawHeading = '[Setup](https://example.com)';
+  const outlineSlug = slugifyHeading(extractPlainHeadingText(rawHeading).replace(/[`*_~]/g, ''));
+  const rendererSlug = slugifyHeading('Setup');
+  assert.equal(outlineSlug, rendererSlug);
+});
+
+test('outline heading extraction matches renderer output for images and entities', () => {
+  assert.equal(extractPlainHeadingText('![alt](img.png)'), '');
+  assert.equal(extractPlainHeadingText('Logo ![alt](img.png) end'), 'Logo  end');
+  assert.equal(extractPlainHeadingText('A &amp; B'), 'A & B');
+
+  // An image-only heading falls back to section-N in both pipelines
+  const outlineSlug = slugifyHeading(extractPlainHeadingText('![x](y.png)').replace(/[`*_~]/g, ''));
+  assert.equal(outlineSlug, '');
+});
+
+test('outline heading extraction keeps link labels with formatting', () => {
+  const raw = '[**Bold** link](x)';
+  const outlineText = extractPlainHeadingText(raw).replace(/[`*_~]/g, '');
+  assert.equal(outlineText, 'Bold link');
 });
