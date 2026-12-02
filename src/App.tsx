@@ -1,0 +1,634 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { FolderOpen, Upload } from 'lucide-react';
+import { FindBar } from './components/FindBar';
+import { MarkdownViewer } from './components/MarkdownViewer';
+import { QuickFindModal } from './components/QuickFindModal';
+import { RawEditor } from './components/RawEditor';
+import { StatusBar } from './components/StatusBar';
+import { TabBar } from './components/TabBar';
+import { TopBar } from './components/TopBar';
+import { VelaLogo } from './components/VelaLogo';
+import { useDocuments } from './hooks/useDocuments';
+import { useOutline } from './hooks/useOutline';
+import { getDefaultFontSizeForStyle, usePreferences } from './hooks/usePreferences';
+import type { ViewMode } from './types/document';
+import { readStorageWithMigration, STORAGE_KEYS } from './utils/storageMigration';
+import { getTabDisplayName, isTabRenameInputTarget } from './utils/tabRename';
+
+const FONT_SIZE_STORAGE_KEY = STORAGE_KEYS.fontSize.key;
+const LEGACY_FONT_SIZE_STORAGE_KEY = STORAGE_KEYS.fontSize.legacyKey;
+
+export interface AppProps {
+  readonly initialViewMode?: ViewMode;
+}
+
+export function App({ initialViewMode = 'preview' }: AppProps) {
+  const {
+    theme,
+    setTheme,
+    toggleTheme,
+    stylePreset,
+    setStylePreset,
+    widthMode,
+    setWidthMode,
+    locale,
+    setLocale,
+    t,
+  } = usePreferences();
+
+  const {
+    documents,
+    activeDocument,
+    activeId,
+    setActiveId,
+    loadFiles,
+    openLocalWithFilePicker,
+    createNewTab,
+    updateActiveContent,
+    renameTab,
+    closeTab,
+    saveActiveDocument,
+    saveAsActiveDocument,
+    resetSamples,
+    statusToast,
+  } = useDocuments(t);
+
+  const [viewMode, setViewMode] = useState<ViewMode>(initialViewMode);
+  const [customFontSize, setCustomFontSize] = useState<number | null>(() => {
+    const raw = readStorageWithMigration(
+      FONT_SIZE_STORAGE_KEY,
+      LEGACY_FONT_SIZE_STORAGE_KEY
+    );
+    if (raw !== null) {
+      const saved = Number(raw);
+      if (Number.isFinite(saved) && saved >= 10 && saved <= 28) return saved;
+    }
+    return null;
+  });
+  const fontSize = customFontSize ?? getDefaultFontSizeForStyle(stylePreset);
+
+  const adjustFontSize = useCallback(
+    (delta: number) => {
+      setCustomFontSize((prev) => {
+        const base = prev ?? getDefaultFontSizeForStyle(stylePreset);
+        const next = Math.round((base + delta) * 2) / 2;
+        return Math.min(28, Math.max(10, next));
+      });
+    },
+    [stylePreset]
+  );
+
+  const resetFontSize = useCallback(() => {
+    setCustomFontSize(null);
+    try {
+      window.localStorage.removeItem(FONT_SIZE_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+  const [splitRatio, setSplitRatio] = useState<number>(48);
+  const [isResizingSplit, setIsResizingSplit] = useState<boolean>(false);
+  const [quickFindOpen, setQuickFindOpen] = useState<boolean>(false);
+  const [findBarOpen, setFindBarOpen] = useState<boolean>(false);
+  const [findQuery, setFindQuery] = useState<string>('');
+  const [findMatchCount, setFindMatchCount] = useState<number>(0);
+  const [activeFindIndex, setActiveFindIndex] = useState<number>(0);
+  const [globalDragOver, setGlobalDragOver] = useState<boolean>(false);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const mainContainerRef = useRef<HTMLElement>(null);
+  const viewerScrollRef = useRef<HTMLDivElement>(null);
+  const rawTextareaRef = useRef<HTMLTextAreaElement>(null);
+  const scrollLockRef = useRef<'raw' | 'preview' | null>(null);
+  const scrollLockTimerRef = useRef<number | null>(null);
+
+  const { headings, stats } = useOutline(activeDocument?.content ?? '');
+
+  useEffect(() => {
+    if (viewerScrollRef.current) {
+      viewerScrollRef.current.scrollTop = 0;
+    }
+    if (rawTextareaRef.current) {
+      rawTextareaRef.current.scrollTop = 0;
+    }
+    setActiveFindIndex(0);
+  }, [activeDocument?.id]);
+
+  // Reset active find index when query changes
+  useEffect(() => {
+    setActiveFindIndex(0);
+  }, [findQuery]);
+
+  // In Raw-only mode, count and select matches inside textarea
+  useEffect(() => {
+    if (viewMode !== 'raw' || !findBarOpen || !activeDocument) return;
+    const needle = findQuery.trim().toLowerCase();
+    if (!needle) {
+      setFindMatchCount(0);
+      return;
+    }
+    const lower = activeDocument.content.toLowerCase();
+    const positions: number[] = [];
+    let pos = lower.indexOf(needle, 0);
+    while (pos !== -1) {
+      positions.push(pos);
+      pos = lower.indexOf(needle, pos + needle.length);
+    }
+    setFindMatchCount(positions.length);
+
+    if (positions.length > 0 && rawTextareaRef.current) {
+      const idx = ((activeFindIndex % positions.length) + positions.length) % positions.length;
+      const start = positions[idx];
+      const ta = rawTextareaRef.current;
+      ta.setSelectionRange(start, start + needle.length);
+      // Scroll approximate line into view
+      const linesBefore = activeDocument.content.slice(0, start).split('\n').length;
+      const lineHeight = Math.max(12, fontSize - 1) * 1.7;
+      ta.scrollTop = Math.max(0, (linesBefore - 4) * lineHeight);
+    }
+  }, [viewMode, findBarOpen, findQuery, activeFindIndex, activeDocument, fontSize]);
+
+  const handleOpenFilePicker = useCallback(async () => {
+    const handled = await openLocalWithFilePicker();
+    if (!handled) {
+      fileInputRef.current?.click();
+    }
+  }, [openLocalWithFilePicker]);
+
+  // Persist custom font size only when user explicitly overrides style default
+  useEffect(() => {
+    if (customFontSize === null) return;
+    try {
+      window.localStorage.setItem(FONT_SIZE_STORAGE_KEY, String(customFontSize));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [customFontSize]);
+
+  // Ctrl + Mouse Wheel to zoom document font size (classic text editor feel)
+  useEffect(() => {
+    const handleWheel = (e: WheelEvent) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      e.preventDefault();
+      if (e.deltaY < 0) {
+        adjustFontSize(1);
+      } else if (e.deltaY > 0) {
+        adjustFontSize(-1);
+      }
+    };
+    window.addEventListener('wheel', handleWheel, { passive: false });
+    return () => window.removeEventListener('wheel', handleWheel);
+  }, [adjustFontSize]);
+
+  // Sync window/tab title with active document display name and dirty state
+  useEffect(() => {
+    if (!activeDocument) {
+      document.title = 'Vela';
+      return;
+    }
+    const displayName = getTabDisplayName(activeDocument);
+    const dirtyPrefix = activeDocument.isDirty ? '• ' : '';
+    document.title = `${dirtyPrefix}${displayName} — Vela`;
+  }, [
+    activeDocument?.name,
+    activeDocument?.displayName,
+    activeDocument?.filePath,
+    activeDocument?.isDirty,
+  ]);
+
+  // Document keyboard shortcuts: Ctrl+O, Ctrl+S, Ctrl+Shift+S, Ctrl+F, Ctrl+K, Ctrl+=/-/0
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.isComposing || e.repeat || e.altKey) return;
+      if (isTabRenameInputTarget(e.target)) return;
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const key = e.key.toLowerCase();
+
+      if (key === 'k') {
+        e.preventDefault();
+        setFindBarOpen(false);
+        setQuickFindOpen((prev) => !prev);
+      } else if (key === 'f') {
+        e.preventDefault();
+        setQuickFindOpen(false);
+        setFindBarOpen(true);
+      } else if (key === 's') {
+        e.preventDefault();
+        if (e.shiftKey) {
+          void saveAsActiveDocument();
+        } else {
+          void saveActiveDocument();
+        }
+      } else if (key === 'o') {
+        e.preventDefault();
+        void handleOpenFilePicker();
+      } else if (key === '=' || key === '+') {
+        e.preventDefault();
+        adjustFontSize(1);
+      } else if (key === '-') {
+        e.preventDefault();
+        adjustFontSize(-1);
+      } else if (key === '0') {
+        e.preventDefault();
+        resetFontSize();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [saveActiveDocument, saveAsActiveDocument, handleOpenFilePicker, adjustFontSize, resetFontSize]);
+
+  // Draggable split-pane divider pointer events
+  useEffect(() => {
+    if (!isResizingSplit) return;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      const container = mainContainerRef.current;
+      if (!container) return;
+      const rect = container.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const pct = ((e.clientX - rect.left) / rect.width) * 100;
+      setSplitRatio(Math.min(80, Math.max(20, pct)));
+    };
+
+    const handleMouseUp = () => {
+      setIsResizingSplit(false);
+    };
+
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+    return () => {
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [isResizingSplit]);
+
+  // Proportional sync scroll in Split mode
+  const lockScrollSource = useCallback((source: 'raw' | 'preview') => {
+    scrollLockRef.current = source;
+    if (scrollLockTimerRef.current !== null) {
+      window.clearTimeout(scrollLockTimerRef.current);
+    }
+    scrollLockTimerRef.current = window.setTimeout(() => {
+      scrollLockRef.current = null;
+    }, 60);
+  }, []);
+
+  const handleRawScrollRatio = useCallback(
+    (ratio: number) => {
+      if (viewMode !== 'split' || scrollLockRef.current === 'preview') return;
+      const previewEl = viewerScrollRef.current;
+      if (!previewEl) return;
+      lockScrollSource('raw');
+      const max = previewEl.scrollHeight - previewEl.clientHeight;
+      if (max > 0) {
+        previewEl.scrollTop = ratio * max;
+      }
+    },
+    [viewMode, lockScrollSource]
+  );
+
+  const handlePreviewScrollRatio = useCallback(
+    (ratio: number) => {
+      if (viewMode !== 'split' || scrollLockRef.current === 'raw') return;
+      const rawEl = rawTextareaRef.current;
+      if (!rawEl) return;
+      lockScrollSource('preview');
+      const max = rawEl.scrollHeight - rawEl.clientHeight;
+      if (max > 0) {
+        rawEl.scrollTop = ratio * max;
+      }
+    },
+    [viewMode, lockScrollSource]
+  );
+
+  const handleJumpToHeading = useCallback((id: string) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, []);
+
+  const handleFileInputChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      if (e.target.files && e.target.files.length > 0) {
+        void loadFiles(e.target.files);
+        e.target.value = '';
+      }
+    },
+    [loadFiles]
+  );
+
+  const handleWindowDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    if (e.dataTransfer.types.includes('Files')) {
+      setGlobalDragOver(true);
+    }
+  }, []);
+
+  const handleWindowDrop = useCallback(
+    (e: React.DragEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      setGlobalDragOver(false);
+      if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        void loadFiles(e.dataTransfer.files);
+      }
+    },
+    [loadFiles]
+  );
+
+  const handleFindNext = useCallback(() => {
+    if (findMatchCount === 0) return;
+    setActiveFindIndex((idx) => (idx + 1) % findMatchCount);
+  }, [findMatchCount]);
+
+  const handleFindPrev = useCallback(() => {
+    if (findMatchCount === 0) return;
+    setActiveFindIndex((idx) => (idx - 1 + findMatchCount) % findMatchCount);
+  }, [findMatchCount]);
+
+  return (
+    <div
+      className="h-[100dvh] w-full flex flex-col bg-surface text-on-surface overflow-hidden relative"
+      onDragOver={handleWindowDragOver}
+      onDragLeave={(e) => {
+        if (e.currentTarget === e.target) setGlobalDragOver(false);
+      }}
+      onDrop={handleWindowDrop}
+    >
+      {/* Hidden native file input fallback */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".md,.markdown,.mdx,.txt"
+        multiple
+        onChange={handleFileInputChange}
+        className="hidden"
+      />
+
+      {/* Compact utility toolbar */}
+      <TopBar
+        viewMode={viewMode}
+        onChangeViewMode={setViewMode}
+        widthMode={widthMode}
+        onChangeWidthMode={setWidthMode}
+        fontSize={fontSize}
+        onDecreaseFont={() => adjustFontSize(-1)}
+        onIncreaseFont={() => adjustFontSize(1)}
+        onOpenFilePicker={() => void handleOpenFilePicker()}
+        onNewTab={createNewTab}
+        onSaveFile={() => void saveActiveDocument()}
+        onSaveAsFile={() => void saveAsActiveDocument()}
+        hasActiveDocument={Boolean(activeDocument)}
+        isActiveDirty={Boolean(activeDocument?.isDirty)}
+        onOpenQuickFind={() => setQuickFindOpen(true)}
+        theme={theme}
+        onChangeTheme={setTheme}
+        onToggleTheme={toggleTheme}
+        stylePreset={stylePreset}
+        onChangeStylePreset={setStylePreset}
+        locale={locale}
+        onChangeLocale={setLocale}
+        onResetSamples={resetSamples}
+        t={t}
+      />
+
+      {/* Classic Horizontal Document Tab Bar */}
+      <TabBar
+        documents={documents}
+        activeId={activeId}
+        stylePreset={stylePreset}
+        onSelectTab={setActiveId}
+        onRenameTab={renameTab}
+        onCloseTab={closeTab}
+        onNewTab={createNewTab}
+        t={t}
+      />
+
+      {/* Full-Width Document Canvas (Zero Sidebars) */}
+      <main
+        ref={mainContainerRef}
+        className="vela-main-canvas relative flex-1 flex min-h-0 overflow-hidden"
+      >
+        {/* Floating In-Document Find Bar (Ctrl+F), positioned relative to <main> (Audit #10) */}
+        <FindBar
+          open={findBarOpen}
+          query={findQuery}
+          matchCount={findMatchCount}
+          activeIndex={activeFindIndex}
+          stylePreset={stylePreset}
+          onQueryChange={setFindQuery}
+          onPrev={handleFindPrev}
+          onNext={handleFindNext}
+          onClose={() => {
+            setFindBarOpen(false);
+            setFindQuery('');
+          }}
+          t={t}
+        />
+
+        {!activeDocument ? (
+          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
+            <div
+              className={`max-w-md w-full p-8 border border-outline-variant bg-surface-container-low space-y-5 ${
+                stylePreset === 'terminal'
+                  ? 'rounded-none'
+                  : stylePreset === 'mono'
+                    ? 'rounded-[2px]'
+                    : stylePreset === 'swiss'
+                      ? 'rounded-[4px]'
+                      : 'rounded-lg'
+              }`}
+            >
+              <VelaLogo className="vela-brand-logo w-12 h-12 mx-auto" title={t.appName} />
+              <div className="space-y-1.5">
+                <h2 className="text-sm font-headline font-semibold text-on-surface">
+                  {t.emptyTitle}
+                </h2>
+                <p className="text-xs text-on-surface-muted leading-relaxed">
+                  {t.emptySubtitlePrefix}{' '}
+                  <code className="vela-inline-code">.md</code>{' '}
+                  {t.emptySubtitleSuffix}
+                </p>
+              </div>
+              <div className="flex items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleOpenFilePicker()}
+                  className={`h-8 inline-flex items-center gap-1.5 px-3.5 bg-primary-btn hover:bg-primary-btn-hover text-xs font-medium text-primary-btn-fg transition-colors ${
+                    stylePreset === 'terminal'
+                      ? 'rounded-none'
+                      : stylePreset === 'mono'
+                        ? 'rounded-[2px]'
+                        : stylePreset === 'swiss'
+                          ? 'rounded-[4px]'
+                          : 'rounded-md'
+                  }`}
+                >
+                  <FolderOpen className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <span>{t.openFileBtn}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={createNewTab}
+                  className={`h-8 inline-flex items-center gap-1.5 px-3.5 bg-surface-container-high hover:bg-surface-variant border border-outline-variant text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors ${
+                    stylePreset === 'terminal'
+                      ? 'rounded-none'
+                      : stylePreset === 'mono'
+                        ? 'rounded-[2px]'
+                        : stylePreset === 'swiss'
+                          ? 'rounded-[4px]'
+                          : 'rounded-md'
+                  }`}
+                >
+                  <span>{t.newBlankTabBtn}</span>
+                </button>
+              </div>
+              <div className="pt-3 border-t border-outline-variant flex items-center justify-center gap-4 text-[11px] font-mono text-on-surface-muted">
+                <span>Ctrl+O</span>
+                <span>·</span>
+                <span>Ctrl+K</span>
+                <span>·</span>
+                <span>Ctrl+F</span>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <>
+            {viewMode === 'raw' && (
+              <RawEditor
+                fileName={activeDocument.name}
+                content={activeDocument.content}
+                fontSize={fontSize}
+                onChange={updateActiveContent}
+                textareaRef={rawTextareaRef}
+              />
+            )}
+
+            {viewMode === 'preview' && (
+              <MarkdownViewer
+                document={activeDocument}
+                widthMode={widthMode}
+                fontSize={fontSize}
+                stylePreset={stylePreset}
+                stats={stats}
+                editable
+                onUpdateContent={updateActiveContent}
+                scrollContainerRef={viewerScrollRef}
+                findQuery={findBarOpen ? findQuery : ''}
+                activeFindIndex={activeFindIndex}
+                onFindCountChange={setFindMatchCount}
+                t={t}
+              />
+            )}
+
+            {viewMode === 'split' && (
+              <>
+                <div
+                  className="h-full flex min-w-0 overflow-hidden"
+                  style={{ width: `${splitRatio}%` }}
+                >
+                  <RawEditor
+                    fileName={activeDocument.name}
+                    content={activeDocument.content}
+                    fontSize={fontSize}
+                    onChange={updateActiveContent}
+                    textareaRef={rawTextareaRef}
+                    onScrollRatio={handleRawScrollRatio}
+                  />
+                </div>
+
+                {/* Draggable Split Divider (double-click to reset 50/50) */}
+                <div
+                  role="separator"
+                  aria-orientation="vertical"
+                  onMouseDown={() => setIsResizingSplit(true)}
+                  onDoubleClick={() => setSplitRatio(50)}
+                  title={t.splitDividerTitle}
+                  className={`w-1.5 flex-shrink-0 cursor-col-resize border-x border-outline-variant transition-colors ${
+                    isResizingSplit
+                      ? 'bg-accent'
+                      : 'bg-surface-container hover:bg-accent/60'
+                  }`}
+                />
+
+                <div
+                  className="h-full flex min-w-0 overflow-hidden"
+                  style={{ width: `${100 - splitRatio}%` }}
+                >
+                  <MarkdownViewer
+                    document={activeDocument}
+                    widthMode="wide"
+                    fontSize={fontSize}
+                    stylePreset={stylePreset}
+                    stats={stats}
+                    scrollContainerRef={viewerScrollRef}
+                    onScrollRatio={handlePreviewScrollRatio}
+                    findQuery={findBarOpen ? findQuery : ''}
+                    activeFindIndex={activeFindIndex}
+                    onFindCountChange={setFindMatchCount}
+                    t={t}
+                  />
+                </div>
+              </>
+            )}
+          </>
+        )}
+      </main>
+
+      {/* Classic Bottom Status Bar */}
+      <StatusBar
+        activeDocument={activeDocument}
+        stats={stats}
+        statusToast={statusToast}
+        stylePreset={stylePreset}
+        t={t}
+      />
+
+      {/* Global Drag & Drop Overlay */}
+      {globalDragOver && (
+        <div
+          className="fixed inset-0 z-50 bg-surface-dim/85 backdrop-blur-sm flex items-center justify-center p-6"
+          onDragLeave={() => setGlobalDragOver(false)}
+        >
+          <div
+            className={`max-w-md w-full border-2 border-dashed border-accent bg-surface-container p-10 text-center space-y-2.5 pointer-events-none ${
+              stylePreset === 'terminal'
+                ? 'rounded-none'
+                : stylePreset === 'mono'
+                  ? 'rounded-[2px]'
+                  : stylePreset === 'swiss'
+                    ? 'rounded-[4px]'
+                    : 'rounded-lg'
+            }`}
+          >
+            <Upload className="w-7 h-7 text-accent mx-auto" strokeWidth={1.5} />
+            <p className="text-sm font-headline font-semibold text-on-surface">
+              {t.dropOverlayTitle}
+            </p>
+            <p className="text-xs font-mono text-on-surface-muted">
+              {t.dropOverlaySubtitle}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Quick Find Command Palette (Ctrl+K) */}
+      <QuickFindModal
+        open={quickFindOpen}
+        documents={documents}
+        headings={headings}
+        stylePreset={stylePreset}
+        onClose={() => setQuickFindOpen(false)}
+        onSelectDocument={setActiveId}
+        onJumpToHeading={handleJumpToHeading}
+        t={t}
+      />
+    </div>
+  );
+}
+
+export default App;

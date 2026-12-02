@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Build outputs & desktop installers (too large for Git; upload .exe via GitHub Releases)
+dist/
+release/
+
+# Design scratch / Stitch metadata
+.stitch/
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Environment variables
+.env
+.env.*

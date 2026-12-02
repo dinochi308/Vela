@@ -1,0 +1,922 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ==========================================================================
+   VELA v4 PRESENTATION LAYER DESIGN TOKENS
+   data-style: "swiss" (Default) | "studio" | "paper" | "mono" | "terminal"
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   STYLE 1 (DEFAULT): SWISS — 俐落格線 · 冰晶青
+   Light: #FFFFFF / #F1F5F9 Draft Paper | Accent: #0369A1 (fg #FFFFFF)
+   Dark:  #0F1115 / #0B0D10 Slate Grid  | Accent: #38BDF8 (fg #07141F)
+   Zero shadows, 4px geometric radius, crisp 1px structural lines
+   -------------------------------------------------------------------------- */
+:root,
+html[data-style='swiss'] {
+  color-scheme: light;
+  --radius-ui: 0.25rem;
+  --radius-panel: 0.25rem;
+  --color-surface: 255 255 255;
+  --color-surface-dim: 241 245 249;
+  --color-surface-container-low: 248 250 252;
+  --color-surface-container: 241 245 249;
+  --color-surface-container-high: 233 239 246;
+  --color-surface-container-highest: 226 232 240;
+  --color-surface-variant: 233 239 246;
+  --color-on-surface: 15 23 42;
+  --color-on-surface-variant: 41 53 72;
+  --color-on-surface-muted: 71 85 105;
+  --color-outline: 148 163 184;
+  --color-outline-variant: 203 213 225;
+  --color-accent: 3 105 161;
+  --color-accent-hover: 7 89 133;
+  --color-accent-foreground: 255 255 255;
+  --color-accent-tint: rgba(3, 105, 161, 0.1);
+  --color-primary-btn: 3 105 161;
+  --color-primary-btn-hover: 7 89 133;
+  --color-primary-btn-fg: 255 255 255;
+  --color-heading-1: 15 23 42;
+  --color-heading-2: 30 41 59;
+  --color-heading-3: 51 65 85;
+  --color-status-stable: 4 120 87;
+  --color-status-review: 180 83 9;
+  --color-status-draft: 71 85 105;
+  --color-status-error: 220 38 38;
+  --color-inline-code-bg: rgba(15, 23, 42, 0.055);
+  --color-inline-code-fg: 15 23 42;
+}
+
+html.dark,
+html.dark[data-style='swiss'] {
+  color-scheme: dark;
+  --radius-ui: 0.25rem;
+  --radius-panel: 0.25rem;
+  --color-surface: 15 17 21;
+  --color-surface-dim: 11 13 16;
+  --color-surface-container-low: 21 24 30;
+  --color-surface-container: 27 31 39;
+  --color-surface-container-high: 32 37 47;
+  --color-surface-container-highest: 36 41 51;
+  --color-surface-variant: 32 37 47;
+  --color-on-surface: 244 246 248;
+  --color-on-surface-variant: 213 220 228;
+  --color-on-surface-muted: 146 156 169;
+  --color-outline: 59 67 82;
+  --color-outline-variant: 39 45 56;
+  --color-accent: 56 189 248;
+  --color-accent-hover: 125 211 252;
+  --color-accent-foreground: 7 20 31;
+  --color-accent-tint: rgba(56, 189, 248, 0.14);
+  --color-primary-btn: 56 189 248;
+  --color-primary-btn-hover: 125 211 252;
+  --color-primary-btn-fg: 7 20 31;
+  --color-heading-1: 244 246 248;
+  --color-heading-2: 229 235 242;
+  --color-heading-3: 213 220 228;
+  --color-status-stable: 52 211 153;
+  --color-status-review: 245 158 11;
+  --color-status-draft: 146 156 169;
+  --color-status-error: 248 113 113;
+  --color-inline-code-bg: rgba(244, 246, 248, 0.08);
+  --color-inline-code-fg: 244 246 248;
+}
+
+/* --------------------------------------------------------------------------
+   STYLE 2: STUDIO — 靜謐石墨 · 高對比
+   Light: #FFFFFF / #ECEFF3 | Accent: #0369A1
+   Dark:  #111316 / #0D0F12 | Primary Btn: #EEF2F6 (#111316) | Accent: #38BDF8
+   -------------------------------------------------------------------------- */
+html[data-style='studio'] {
+  color-scheme: light;
+  --radius-ui: 0.375rem;
+  --radius-panel: 0.5rem;
+  --color-surface: 255 255 255;
+  --color-surface-dim: 236 239 243;
+  --color-surface-container-low: 246 247 249;
+  --color-surface-container: 240 242 245;
+  --color-surface-container-high: 233 236 240;
+  --color-surface-container-highest: 228 232 238;
+  --color-surface-variant: 233 236 240;
+  --color-on-surface: 17 20 24;
+  --color-on-surface-variant: 43 50 60;
+  --color-on-surface-muted: 78 88 102;
+  --color-outline: 199 207 217;
+  --color-outline-variant: 226 230 236;
+  --color-accent: 3 105 161;
+  --color-accent-hover: 7 89 133;
+  --color-accent-foreground: 255 255 255;
+  --color-accent-tint: rgba(3, 105, 161, 0.1);
+  --color-primary-btn: 3 105 161;
+  --color-primary-btn-hover: 7 89 133;
+  --color-primary-btn-fg: 255 255 255;
+  --color-heading-1: 17 20 24;
+  --color-heading-2: 31 37 46;
+  --color-heading-3: 43 50 60;
+  --color-status-stable: 4 120 87;
+  --color-status-review: 161 66 10;
+  --color-status-draft: 78 88 102;
+  --color-status-error: 220 38 38;
+  --color-inline-code-bg: rgba(17, 20, 24, 0.055);
+  --color-inline-code-fg: 17 20 24;
+}
+
+html.dark[data-style='studio'] {
+  color-scheme: dark;
+  --radius-ui: 0.375rem;
+  --radius-panel: 0.5rem;
+  --color-surface: 17 19 22;
+  --color-surface-dim: 13 15 18;
+  --color-surface-container-low: 22 24 29;
+  --color-surface-container: 27 30 36;
+  --color-surface-container-high: 33 37 45;
+  --color-surface-container-highest: 37 41 50;
+  --color-surface-variant: 33 37 45;
+  --color-on-surface: 245 247 250;
+  --color-on-surface-variant: 220 225 232;
+  --color-on-surface-muted: 148 158 170;
+  --color-outline: 52 58 70;
+  --color-outline-variant: 35 39 48;
+  --color-accent: 56 189 248;
+  --color-accent-hover: 125 211 252;
+  --color-accent-foreground: 17 19 22;
+  --color-accent-tint: rgba(56, 189, 248, 0.14);
+  --color-primary-btn: 238 242 246;
+  --color-primary-btn-hover: 255 255 255;
+  --color-primary-btn-fg: 17 19 22;
+  --color-heading-1: 245 247 250;
+  --color-heading-2: 231 236 242;
+  --color-heading-3: 214 220 228;
+  --color-status-stable: 52 211 153;
+  --color-status-review: 234 179 8;
+  --color-status-draft: 148 158 170;
+  --color-status-error: 248 113 113;
+  --color-inline-code-bg: rgba(245, 247, 250, 0.08);
+  --color-inline-code-fg: 245 247 250;
+}
+
+/* --------------------------------------------------------------------------
+   STYLE 3: PAPER — 暖紙書房 · 三線表
+   Light: #FAF9F6 / #ECEAE3 Cotton Paper | Accent: #1D4ED8 (Zero Purple)
+   Dark:  #161614 / #111110 Warm Stone   | Btn: #1D4ED8 | Text Accent: #60A5FA
+   -------------------------------------------------------------------------- */
+html[data-style='paper'] {
+  color-scheme: light;
+  --radius-ui: 0.375rem;
+  --radius-panel: 0.5rem;
+  --color-surface: 250 249 246;
+  --color-surface-dim: 236 234 227;
+  --color-surface-container-low: 244 242 236;
+  --color-surface-container: 239 236 229;
+  --color-surface-container-high: 231 228 220;
+  --color-surface-container-highest: 223 220 211;
+  --color-surface-variant: 231 228 220;
+  --color-on-surface: 26 25 23;
+  --color-on-surface-variant: 51 49 45;
+  --color-on-surface-muted: 87 83 78;
+  --color-outline: 200 195 184;
+  --color-outline-variant: 228 224 214;
+  --color-accent: 29 78 216;
+  --color-accent-hover: 30 64 175;
+  --color-accent-foreground: 255 255 255;
+  --color-accent-tint: rgba(29, 78, 216, 0.09);
+  --color-primary-btn: 29 78 216;
+  --color-primary-btn-hover: 30 64 175;
+  --color-primary-btn-fg: 255 255 255;
+  --color-heading-1: 26 25 23;
+  --color-heading-2: 41 39 36;
+  --color-heading-3: 51 49 45;
+  --color-status-stable: 4 120 87;
+  --color-status-review: 161 66 10;
+  --color-status-draft: 87 83 78;
+  --color-status-error: 220 38 38;
+  --color-inline-code-bg: rgba(29, 78, 216, 0.075);
+  --color-inline-code-fg: 30 64 175;
+}
+
+html.dark[data-style='paper'] {
+  color-scheme: dark;
+  --radius-ui: 0.375rem;
+  --radius-panel: 0.5rem;
+  --color-surface: 22 22 20;
+  --color-surface-dim: 17 17 16;
+  --color-surface-container-low: 28 28 25;
+  --color-surface-container: 33 33 30;
+  --color-surface-container-high: 38 37 34;
+  --color-surface-container-highest: 43 42 38;
+  --color-surface-variant: 38 37 34;
+  --color-on-surface: 244 242 238;
+  --color-on-surface-variant: 221 218 211;
+  --color-on-surface-muted: 160 156 147;
+  --color-outline: 64 62 56;
+  --color-outline-variant: 43 42 38;
+  --color-accent: 96 165 250;
+  --color-accent-hover: 147 197 253;
+  --color-accent-foreground: 255 255 255;
+  --color-accent-tint: rgba(29, 78, 216, 0.22);
+  --color-primary-btn: 29 78 216;
+  --color-primary-btn-hover: 37 99 235;
+  --color-primary-btn-fg: 255 255 255;
+  --color-heading-1: 244 242 238;
+  --color-heading-2: 235 232 225;
+  --color-heading-3: 221 218 211;
+  --color-status-stable: 74 222 128;
+  --color-status-review: 251 191 36;
+  --color-status-draft: 160 156 147;
+  --color-status-error: 248 113 113;
+  --color-inline-code-bg: rgba(96, 165, 250, 0.12);
+  --color-inline-code-fg: 147 197 253;
+}
+
+/* --------------------------------------------------------------------------
+   STYLE 4: MONO — 純粹黑白 · 100% 零彩度
+   Light: #FFFFFF / #F2F2F2 | Primary Btn: #141414 (#FFFFFF) | 2px radius
+   Dark:  #101010 / #0A0A0A | Primary Btn: #F5F5F5 (#101010) | 2px radius
+   -------------------------------------------------------------------------- */
+html[data-style='mono'] {
+  color-scheme: light;
+  --radius-ui: 2px;
+  --radius-panel: 2px;
+  --color-surface: 255 255 255;
+  --color-surface-dim: 242 242 242;
+  --color-surface-container-low: 247 247 247;
+  --color-surface-container: 239 239 239;
+  --color-surface-container-high: 230 230 230;
+  --color-surface-container-highest: 220 220 220;
+  --color-surface-variant: 230 230 230;
+  --color-on-surface: 15 15 15;
+  --color-on-surface-variant: 43 43 43;
+  --color-on-surface-muted: 82 82 82;
+  --color-outline: 163 163 163;
+  --color-outline-variant: 220 220 220;
+  --color-accent: 20 20 20;
+  --color-accent-hover: 0 0 0;
+  --color-accent-foreground: 255 255 255;
+  --color-accent-tint: rgba(20, 20, 20, 0.08);
+  --color-primary-btn: 20 20 20;
+  --color-primary-btn-hover: 43 43 43;
+  --color-primary-btn-fg: 255 255 255;
+  --color-heading-1: 15 15 15;
+  --color-heading-2: 20 20 20;
+  --color-heading-3: 43 43 43;
+  --color-status-stable: 17 17 17;
+  --color-status-review: 74 74 74;
+  --color-status-draft: 115 115 115;
+  --color-status-error: 17 17 17;
+  --color-inline-code-bg: rgba(15, 15, 15, 0.07);
+  --color-inline-code-fg: 15 15 15;
+}
+
+html.dark[data-style='mono'] {
+  color-scheme: dark;
+  --radius-ui: 2px;
+  --radius-panel: 2px;
+  --color-surface: 16 16 16;
+  --color-surface-dim: 10 10 10;
+  --color-surface-container-low: 23 23 23;
+  --color-surface-container: 30 30 30;
+  --color-surface-container-high: 38 38 38;
+  --color-surface-container-highest: 46 46 46;
+  --color-surface-variant: 38 38 38;
+  --color-on-surface: 245 245 245;
+  --color-on-surface-variant: 217 217 217;
+  --color-on-surface-muted: 163 163 163;
+  --color-outline: 74 74 74;
+  --color-outline-variant: 43 43 43;
+  --color-accent: 245 245 245;
+  --color-accent-hover: 255 255 255;
+  --color-accent-foreground: 16 16 16;
+  --color-accent-tint: rgba(245, 245, 245, 0.12);
+  --color-primary-btn: 245 245 245;
+  --color-primary-btn-hover: 229 229 229;
+  --color-primary-btn-fg: 16 16 16;
+  --color-heading-1: 245 245 245;
+  --color-heading-2: 235 235 235;
+  --color-heading-3: 217 217 217;
+  --color-status-stable: 245 245 245;
+  --color-status-review: 189 189 189;
+  --color-status-draft: 140 140 140;
+  --color-status-error: 245 245 245;
+  --color-inline-code-bg: rgba(245, 245, 245, 0.1);
+  --color-inline-code-fg: 245 245 245;
+}
+
+/* --------------------------------------------------------------------------
+   STYLE 5: TERMINAL — 早期復古終端代碼風（逐字套用指定色票）
+   Light: Greenbar Paper Light (#F4F7F4 / #E4EDE5 | Accent: #14532D on #F0FDF4)
+   Dark:  Retro TTY Dark       (#080B09 / #040605 | Accent: #33FF57 on #050A06)
+   Full monospace, 0px pure square corners, double rules, dashed callouts
+   -------------------------------------------------------------------------- */
+html[data-style='terminal'] {
+  color-scheme: light;
+  --radius-ui: 0px;
+  --radius-panel: 0px;
+  --color-surface: 244 247 244;
+  --color-surface-dim: 228 237 229;
+  --color-surface-container-low: 236 243 236;
+  --color-surface-container: 230 239 230;
+  --color-surface-container-high: 224 234 225;
+  --color-surface-container-highest: 218 229 220;
+  --color-surface-variant: 224 234 225;
+  --color-on-surface: 20 25 22;
+  --color-on-surface-variant: 43 51 46;
+  --color-on-surface-muted: 77 88 83;
+  --color-outline: 122 153 132;
+  --color-outline-variant: 189 209 194;
+  --color-accent: 20 83 45;
+  --color-accent-hover: 15 66 36;
+  --color-accent-foreground: 240 253 244;
+  --color-accent-tint: rgba(20, 83, 45, 0.11);
+  --color-primary-btn: 20 83 45;
+  --color-primary-btn-hover: 15 66 36;
+  --color-primary-btn-fg: 240 253 244;
+  --color-heading-1: 20 83 45;
+  --color-heading-2: 20 25 22;
+  --color-heading-3: 43 51 46;
+  --color-status-stable: 20 83 45;
+  --color-status-review: 146 64 14;
+  --color-status-draft: 77 88 83;
+  --color-status-error: 185 28 28;
+  --color-inline-code-bg: #e6efe6;
+  --color-inline-code-fg: 20 83 45;
+}
+
+html.dark[data-style='terminal'] {
+  color-scheme: dark;
+  --radius-ui: 0px;
+  --radius-panel: 0px;
+  --color-surface: 8 11 9;
+  --color-surface-dim: 4 6 5;
+  --color-surface-container-low: 13 18 15;
+  --color-surface-container: 18 25 21;
+  --color-surface-container-high: 24 33 28;
+  --color-surface-container-highest: 30 41 35;
+  --color-surface-variant: 24 33 28;
+  --color-on-surface: 237 242 238;
+  --color-on-surface-variant: 210 220 213;
+  --color-on-surface-muted: 148 163 153;
+  --color-outline: 59 82 68;
+  --color-outline-variant: 38 53 44;
+  --color-accent: 51 255 87;
+  --color-accent-hover: 102 255 128;
+  --color-accent-foreground: 5 10 6;
+  --color-accent-tint: rgba(51, 255, 87, 0.14);
+  --color-primary-btn: 51 255 87;
+  --color-primary-btn-hover: 102 255 128;
+  --color-primary-btn-fg: 5 10 6;
+  --color-heading-1: 51 255 87;
+  --color-heading-2: 237 242 238;
+  --color-heading-3: 210 220 213;
+  --color-status-stable: 51 255 87;
+  --color-status-review: 250 204 21;
+  --color-status-draft: 148 163 153;
+  --color-status-error: 255 95 86;
+  --color-inline-code-bg: #111a14;
+  --color-inline-code-fg: 74 222 128;
+}
+
+/* ==========================================================================
+   BASE LAYER: FOCUS, SCROLLBARS, VIEW TRANSITIONS, STYLE-SPECIFIC OVERRIDES
+   ========================================================================== */
+@layer base {
+  html {
+    scroll-padding-top: 84px;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: rgb(var(--color-surface));
+    color: rgb(var(--color-on-surface));
+  }
+
+  * {
+    border-color: rgb(var(--color-outline-variant));
+  }
+
+  /* WCAG 2.2 Keyboard Focus Ring */
+  :where(button, a, input, textarea, [tabindex]):focus-visible {
+    outline: 2px solid rgb(var(--color-accent));
+    outline-offset: 2px;
+  }
+
+  /* Theme-aware scrollbars across all 5 styles & light/dark modes */
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(var(--color-on-surface-muted), 0.34);
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(var(--color-on-surface-muted), 0.58);
+  }
+
+  html[data-style='swiss'] ::-webkit-scrollbar-thumb,
+  html[data-style='mono'] ::-webkit-scrollbar-thumb {
+    border-radius: 2px;
+  }
+
+  html[data-style='terminal'] ::-webkit-scrollbar-thumb {
+    border-radius: 0px;
+  }
+}
+
+/* View Transitions API: Circular Ripple Theme Switch */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+}
+
+/* Terminal style global monospace typography & CRT details */
+html[data-style='terminal'],
+html[data-style='terminal'] body,
+html[data-style='terminal'] .font-headline,
+html[data-style='terminal'] .font-body {
+  font-family: 'JetBrains Mono', 'Noto Sans TC', monospace;
+}
+
+html.dark[data-style='terminal'] .terminal-glow {
+  text-shadow: 0 0 10px rgba(51, 255, 87, 0.28);
+}
+
+/* Subtle static CRT scanlines (~4% visual intensity) on Dark Terminal <main> only */
+html.dark[data-style='terminal'] main.vela-main-canvas::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 2px,
+    rgba(51, 255, 87, 0.035) 2px,
+    rgba(51, 255, 87, 0.035) 3px
+  );
+}
+
+/* Greenbar Paper Light alternating green table stripes (#E6EFE6) */
+html:not(.dark)[data-style='terminal'] .terminal-greenbar-table tbody tr:nth-child(even) {
+  background-color: #e6efe6;
+}
+
+/* Mono 100% zero-chroma brand logo */
+html[data-style='mono'] .vela-brand-logo {
+  filter: grayscale(100%) contrast(1.15);
+}
+
+/* Semantic utility classes without altering tailwind.config.js */
+@layer utilities {
+  .text-on-surface-muted {
+    color: rgb(var(--color-on-surface-muted));
+  }
+
+  .placeholder-on-surface-muted::placeholder {
+    color: rgb(var(--color-on-surface-muted));
+  }
+
+  .bg-primary-btn {
+    background-color: rgb(var(--color-primary-btn));
+  }
+
+  .hover\:bg-primary-btn-hover:hover {
+    background-color: rgb(var(--color-primary-btn-hover));
+  }
+
+  .text-primary-btn-fg {
+    color: rgb(var(--color-primary-btn-fg));
+  }
+}
+
+/* Instant synchronous theme / style switch without transition tearing */
+html.theme-switching,
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+  animation: none !important;
+}
+
+/* Hide scrollbars cleanly for horizontal TabBar */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Custom Markdown Task List Checkbox */
+.vela-task-checkbox {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 0.28em;
+  flex-shrink: 0;
+  border-radius: var(--radius-ui, 4px);
+  border: 1.5px solid rgb(var(--color-outline));
+  background-color: rgb(var(--color-surface-container-low));
+  display: inline-grid;
+  place-content: center;
+  position: relative;
+  vertical-align: middle;
+}
+
+.vela-task-checkbox::after {
+  content: '';
+  width: 9px;
+  height: 5px;
+  border-left: 2px solid rgb(var(--color-accent-foreground));
+  border-bottom: 2px solid rgb(var(--color-accent-foreground));
+  transform: rotate(-45deg) scale(0);
+  margin-top: -2px;
+  transition: transform 110ms ease-out;
+}
+
+.vela-task-checkbox:checked {
+  background-color: rgb(var(--color-accent));
+  border-color: rgb(var(--color-accent));
+}
+
+.vela-task-checkbox:checked::after {
+  transform: rotate(-45deg) scale(1);
+}
+
+.vela-task-checkbox:hover:not(:checked) {
+  border-color: rgb(var(--color-accent));
+}
+
+/* Terminal [x] / [ ] ASCII-style checkbox */
+html[data-style='terminal'] .vela-task-checkbox {
+  width: auto;
+  height: auto;
+  min-width: 2.2em;
+  margin-top: 0.05em;
+  border: none;
+  background-color: transparent;
+  border-radius: 0px;
+  font-family: 'JetBrains Mono', 'Noto Sans TC', monospace;
+  font-size: 0.95em;
+  line-height: 1.5;
+  color: rgb(var(--color-on-surface-muted));
+}
+
+html[data-style='terminal'] .vela-task-checkbox::after {
+  content: '[ ]';
+  width: auto;
+  height: auto;
+  border: none;
+  transform: none;
+  margin-top: 0;
+  transition: none;
+  color: rgb(var(--color-on-surface-muted));
+  white-space: pre;
+}
+
+html[data-style='terminal'] .vela-task-checkbox:checked {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+html[data-style='terminal'] .vela-task-checkbox:checked::after {
+  content: '[x]';
+  transform: none;
+  color: rgb(var(--color-accent));
+  font-weight: 600;
+}
+
+/* Inline code natural flow & clone decoration */
+.vela-inline-code {
+  background-color: var(--color-inline-code-bg);
+  color: rgb(var(--color-inline-code-fg));
+  border-radius: var(--radius-ui, 4px);
+  padding: 0.1em 0.42em;
+  font-size: 0.86em;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  white-space: nowrap;
+}
+
+html[data-style='terminal'] .vela-inline-code {
+  border: 1px solid rgb(var(--color-outline-variant));
+  border-radius: 0px;
+}
+
+/* Long inline code tokens still wrap safely on narrow screens */
+@media (max-width: 640px) {
+  .vela-inline-code {
+    white-space: normal;
+    word-break: break-word;
+  }
+}
+
+/* Paper (formerly Nordic) 680px prose -> 920px breakout for tables & code blocks (standard width only) */
+.nordic-breakout,
+.paper-breakout {
+  width: 100%;
+}
+
+@media (min-width: 980px) {
+  .nordic-prose-standard .nordic-breakout,
+  .paper-prose-standard .paper-breakout {
+    width: min(920px, calc(100vw - 80px));
+    max-width: 920px;
+    margin-left: calc(50% - min(460px, calc(50vw - 40px)));
+  }
+}
+
+/* Syntax Highlighting: Light Mode (AA-compliant comments via on-surface-muted) */
+.hljs {
+  color: rgb(var(--color-on-surface-variant));
+  background: transparent;
+}
+.hljs-comment,
+.hljs-quote {
+  color: rgb(var(--color-on-surface-muted));
+  font-style: italic;
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-type {
+  color: #0369a1;
+  font-weight: 600;
+}
+.hljs-attr,
+.hljs-attribute,
+.hljs-property,
+.hljs-variable,
+.hljs-template-variable {
+  color: #1d4ed8;
+}
+.hljs-string,
+.hljs-doctag,
+.hljs-regexp {
+  color: #047857;
+}
+.hljs-number,
+.hljs-literal,
+.hljs-built_in,
+.hljs-builtin-name {
+  color: #b45309;
+}
+.hljs-title,
+.hljs-section,
+.hljs-function {
+  color: rgb(var(--color-on-surface));
+  font-weight: 600;
+}
+.hljs-meta,
+.hljs-symbol,
+.hljs-bullet {
+  color: rgb(var(--color-on-surface-muted));
+}
+
+/* Syntax Highlighting: Dark Mode */
+html.dark .hljs {
+  color: rgb(var(--color-on-surface-variant));
+}
+html.dark .hljs-comment,
+html.dark .hljs-quote {
+  color: rgb(var(--color-on-surface-muted));
+}
+html.dark .hljs-keyword,
+html.dark .hljs-selector-tag,
+html.dark .hljs-type {
+  color: #38bdf8;
+  font-weight: 500;
+}
+html.dark[data-style='paper'] .hljs-keyword,
+html.dark[data-style='paper'] .hljs-selector-tag,
+html.dark[data-style='paper'] .hljs-type {
+  color: #60a5fa;
+}
+html.dark .hljs-attr,
+html.dark .hljs-attribute,
+html.dark .hljs-property,
+html.dark .hljs-variable,
+html.dark .hljs-template-variable {
+  color: #7dd3fc;
+}
+html.dark .hljs-string,
+html.dark .hljs-doctag,
+html.dark .hljs-regexp {
+  color: #6ee7b7;
+}
+html.dark .hljs-number,
+html.dark .hljs-literal,
+html.dark .hljs-built_in,
+html.dark .hljs-builtin-name {
+  color: #fbbf24;
+}
+html.dark .hljs-title,
+html.dark .hljs-section,
+html.dark .hljs-function {
+  color: rgb(var(--color-on-surface));
+}
+html.dark .hljs-meta,
+html.dark .hljs-symbol,
+html.dark .hljs-bullet {
+  color: rgb(var(--color-on-surface-muted));
+}
+
+/* Syntax Highlighting: Mono (100% Zero-Chroma Grayscale + Weight/Italic) */
+html[data-style='mono'] .hljs,
+html.dark[data-style='mono'] .hljs {
+  color: rgb(var(--color-on-surface-variant));
+}
+html[data-style='mono'] .hljs-comment,
+html[data-style='mono'] .hljs-quote,
+html.dark[data-style='mono'] .hljs-comment,
+html.dark[data-style='mono'] .hljs-quote {
+  color: rgb(var(--color-on-surface-muted));
+  font-style: italic;
+}
+html[data-style='mono'] .hljs-keyword,
+html[data-style='mono'] .hljs-selector-tag,
+html[data-style='mono'] .hljs-type,
+html.dark[data-style='mono'] .hljs-keyword,
+html.dark[data-style='mono'] .hljs-selector-tag,
+html.dark[data-style='mono'] .hljs-type {
+  color: rgb(var(--color-on-surface));
+  font-weight: 700;
+}
+html[data-style='mono'] .hljs-attr,
+html[data-style='mono'] .hljs-attribute,
+html[data-style='mono'] .hljs-property,
+html[data-style='mono'] .hljs-variable,
+html[data-style='mono'] .hljs-template-variable,
+html.dark[data-style='mono'] .hljs-attr,
+html.dark[data-style='mono'] .hljs-attribute,
+html.dark[data-style='mono'] .hljs-property,
+html.dark[data-style='mono'] .hljs-variable,
+html.dark[data-style='mono'] .hljs-template-variable {
+  color: rgb(var(--color-on-surface));
+  font-weight: 500;
+}
+html[data-style='mono'] .hljs-string,
+html[data-style='mono'] .hljs-doctag,
+html[data-style='mono'] .hljs-regexp,
+html.dark[data-style='mono'] .hljs-string,
+html.dark[data-style='mono'] .hljs-doctag,
+html.dark[data-style='mono'] .hljs-regexp {
+  color: rgb(var(--color-on-surface-muted));
+}
+html[data-style='mono'] .hljs-number,
+html[data-style='mono'] .hljs-literal,
+html[data-style='mono'] .hljs-built_in,
+html[data-style='mono'] .hljs-builtin-name,
+html.dark[data-style='mono'] .hljs-number,
+html.dark[data-style='mono'] .hljs-literal,
+html.dark[data-style='mono'] .hljs-built_in,
+html.dark[data-style='mono'] .hljs-builtin-name {
+  color: rgb(var(--color-on-surface-variant));
+  font-weight: 600;
+}
+html[data-style='mono'] .hljs-title,
+html[data-style='mono'] .hljs-section,
+html[data-style='mono'] .hljs-function,
+html.dark[data-style='mono'] .hljs-title,
+html.dark[data-style='mono'] .hljs-section,
+html.dark[data-style='mono'] .hljs-function {
+  color: rgb(var(--color-on-surface));
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: rgba(var(--color-outline), 0.6);
+  text-underline-offset: 3px;
+}
+
+/* Syntax Highlighting: Terminal (White/Charcoal body + Phosphor/Forest green accents) */
+html[data-style='terminal'] .hljs-keyword,
+html[data-style='terminal'] .hljs-selector-tag,
+html[data-style='terminal'] .hljs-type {
+  color: #14532d;
+  font-weight: 600;
+}
+html[data-style='terminal'] .hljs-string,
+html[data-style='terminal'] .hljs-doctag,
+html[data-style='terminal'] .hljs-regexp {
+  color: #14532d;
+}
+html[data-style='terminal'] .hljs-number,
+html[data-style='terminal'] .hljs-literal,
+html[data-style='terminal'] .hljs-built_in,
+html[data-style='terminal'] .hljs-builtin-name {
+  color: #92400e;
+}
+html.dark[data-style='terminal'] .hljs-keyword,
+html.dark[data-style='terminal'] .hljs-selector-tag,
+html.dark[data-style='terminal'] .hljs-type {
+  color: #33ff57;
+  font-weight: 600;
+}
+html.dark[data-style='terminal'] .hljs-attr,
+html.dark[data-style='terminal'] .hljs-attribute,
+html.dark[data-style='terminal'] .hljs-property,
+html.dark[data-style='terminal'] .hljs-variable,
+html.dark[data-style='terminal'] .hljs-template-variable {
+  color: #edf2ee;
+}
+html.dark[data-style='terminal'] .hljs-string,
+html.dark[data-style='terminal'] .hljs-doctag,
+html.dark[data-style='terminal'] .hljs-regexp {
+  color: #4ade80;
+}
+html.dark[data-style='terminal'] .hljs-number,
+html.dark[data-style='terminal'] .hljs-literal,
+html.dark[data-style='terminal'] .hljs-built_in,
+html.dark[data-style='terminal'] .hljs-builtin-name {
+  color: #facc15;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* In-document Find (Ctrl+F) highlight marks */
+mark.md-find-match {
+  background-color: rgba(250, 204, 21, 0.36);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 2px;
+}
+
+html.dark mark.md-find-match {
+  background-color: rgba(56, 189, 248, 0.25);
+  color: #e0f2fe;
+}
+
+mark.md-find-match.md-find-active,
+html.dark mark.md-find-match.md-find-active {
+  background-color: #f59e0b;
+  color: #111111;
+  font-weight: 600;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.55);
+}
+
+/* Mono zero-chroma find highlight */
+html[data-style='mono'] mark.md-find-match {
+  background-color: rgba(20, 20, 20, 0.16);
+  color: #0f0f0f;
+}
+html.dark[data-style='mono'] mark.md-find-match {
+  background-color: rgba(245, 245, 245, 0.22);
+  color: #f5f5f5;
+}
+html[data-style='mono'] mark.md-find-match.md-find-active {
+  background-color: #141414;
+  color: #ffffff;
+  box-shadow: none;
+}
+html.dark[data-style='mono'] mark.md-find-match.md-find-active {
+  background-color: #f5f5f5;
+  color: #101010;
+  box-shadow: none;
+}
+
+/* Terminal find highlight */
+html.dark[data-style='terminal'] mark.md-find-match {
+  background-color: rgba(51, 255, 87, 0.22);
+  color: #edf2ee;
+  border-radius: 0px;
+}
+html.dark[data-style='terminal'] mark.md-find-match.md-find-active {
+  background-color: #33ff57;
+  color: #050a06;
+  border-radius: 0px;
+  box-shadow: none;
+}
+
+/* Preview Click-to-Edit subtle hover feedback */
+.md-editable-block {
+  border-radius: var(--radius-ui, 0.25rem);
+  transition: background-color 140ms ease, box-shadow 140ms ease;
+  cursor: text;
+}
+
+.md-editable-block:hover {
+  background-color: var(--color-accent-tint);
+  box-shadow: -3px 0 0 0 rgba(var(--color-accent), 0.45), 0 0 0 4px var(--color-accent-tint);
+}

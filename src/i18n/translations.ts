@@ -1,0 +1,313 @@
+export type Locale = 'zh-TW' | 'en';
+export type ThemeMode = 'dark' | 'light';
+export type StylePreset = 'swiss' | 'studio' | 'paper' | 'mono' | 'terminal';
+
+export interface Translations {
+  readonly appName: string;
+  readonly openMd: string;
+  readonly openMdTitle: string;
+  readonly newTab: string;
+  readonly newTabTitle: string;
+  readonly save: string;
+  readonly saveTitle: string;
+  readonly saveAs: string;
+  readonly saveAsTitle: string;
+  readonly unsavedLabel: string;
+  readonly preview: string;
+  readonly split: string;
+  readonly raw: string;
+  readonly fontSizeLabel: string;
+  readonly decreaseFont: string;
+  readonly increaseFont: string;
+  readonly widthLabel: string;
+  readonly standardWidth: string;
+  readonly wideWidth: string;
+  readonly toggleWidthTitle: string;
+  readonly find: string;
+  readonly findTitle: string;
+  readonly moreActions: string;
+  readonly themeMode: string;
+  readonly darkMode: string;
+  readonly lightMode: string;
+  readonly toggleThemeTitle: string;
+  readonly settings: string;
+  readonly settingsTitle: string;
+  readonly stylePreset: string;
+  readonly styleDefaultBadge: string;
+  readonly styleSwiss: string;
+  readonly styleSwissDesc: string;
+  readonly styleStudio: string;
+  readonly styleStudioDesc: string;
+  readonly stylePaper: string;
+  readonly stylePaperDesc: string;
+  readonly styleMono: string;
+  readonly styleMonoDesc: string;
+  readonly styleTerminal: string;
+  readonly styleTerminalDesc: string;
+  readonly language: string;
+  readonly langZh: string;
+  readonly langEn: string;
+  readonly resetSamples: string;
+  readonly resetSamplesTitle: string;
+  readonly closeTabPrefix: string;
+  readonly renameTabHint: string;
+  readonly renameTabInputLabel: string;
+  readonly dataTable: string;
+  readonly rows: string;
+  readonly cols: string;
+  readonly copyCsv: string;
+  readonly copiedCsv: string;
+  readonly wrap: string;
+  readonly wrapped: string;
+  readonly copyCode: string;
+  readonly copiedCode: string;
+  readonly statusLines: string;
+  readonly statusWords: string;
+  readonly statusTables: string;
+  readonly dropHint: string;
+  readonly splitDividerTitle: string;
+  readonly emptyTitle: string;
+  readonly emptySubtitlePrefix: string;
+  readonly emptySubtitleSuffix: string;
+  readonly openFileBtn: string;
+  readonly newBlankTabBtn: string;
+  readonly dropOverlayTitle: string;
+  readonly dropOverlaySubtitle: string;
+  readonly quickFindPlaceholder: string;
+  readonly quickFindFiles: string;
+  readonly quickFindHeadings: string;
+  readonly quickFindEmpty: (query: string) => string;
+  readonly quickFindHintNavigate: string;
+  readonly quickFindHintSelect: string;
+  readonly quickFindHintClose: string;
+  readonly findInDocPlaceholder: string;
+  readonly findNoMatch: string;
+  readonly findPrev: string;
+  readonly findNext: string;
+  readonly findClose: string;
+  readonly toastInvalidFile: string;
+  readonly toastLoaded: (count: number) => string;
+  readonly toastSaved: (name: string) => string;
+  readonly toastSavedDirect: (name: string) => string;
+  readonly toastSaveFailed: (reason?: string) => string;
+  readonly toastSavedAs: (name: string) => string;
+  readonly toastSavedAsFallback: (name: string) => string;
+  readonly toastSaveAsFailed: (reason?: string) => string;
+  readonly toastResetSamples: string;
+  readonly inlineEditHint: string;
+  readonly inlineEditDone: string;
+  readonly inlineEditCancel: string;
+  readonly inlineEditEmptyPrompt: string;
+  readonly inlineEditPlaceholder: string;
+  readonly inlineEditBlockTitle: string;
+  readonly docMetaWords: (count: number) => string;
+  readonly docMetaTables: (count: number) => string;
+  readonly tableAutoBreakoutHint: string;
+}
+
+export const TRANSLATIONS: Record<Locale, Translations> = {
+  'zh-TW': {
+    appName: 'Vela',
+    openMd: '開啟 .md',
+    openMdTitle: '開啟本機 .md 檔案 (Ctrl+O)',
+    newTab: '新分頁',
+    newTabTitle: '新增空白分頁',
+    save: '儲存',
+    saveTitle: '儲存目前的 .md 檔案 (Ctrl+S)',
+    saveAs: '另存新檔',
+    saveAsTitle: '另存為新的 .md 檔案 (Ctrl+Shift+S)',
+    unsavedLabel: '未儲存變更',
+    preview: '預覽',
+    split: '分欄',
+    raw: '原始碼',
+    fontSizeLabel: '閱讀字級',
+    decreaseFont: '縮小字體',
+    increaseFont: '放大字體',
+    widthLabel: '閱讀欄寬',
+    standardWidth: '標準寬',
+    wideWidth: '全寬',
+    toggleWidthTitle: '切換標準寬度 / 全寬模式',
+    find: '搜尋...',
+    findTitle: '快速搜尋檔案與標題 (Ctrl+K) · 文件內搜尋 (Ctrl+F)',
+    moreActions: '更多檢視操作',
+    themeMode: '色彩模式',
+    darkMode: '深色',
+    lightMode: '淺色',
+    toggleThemeTitle: '切換深色 / 淺色模式',
+    settings: '設定',
+    settingsTitle: '偏好設定（風格、色彩與語言）',
+    stylePreset: '呈現層風格',
+    styleDefaultBadge: '預設',
+    styleSwiss: 'Swiss',
+    styleSwissDesc: '俐落格線 · 冰晶青',
+    styleStudio: 'Studio',
+    styleStudioDesc: '靜謐石墨 · 高對比',
+    stylePaper: 'Paper',
+    stylePaperDesc: '暖紙書房 · 三線表',
+    styleMono: 'Mono',
+    styleMonoDesc: '純粹黑白 · 無彩色',
+    styleTerminal: 'Terminal',
+    styleTerminalDesc: '經典黑綠 · 等寬代碼',
+    language: '介面語言',
+    langZh: '繁體中文',
+    langEn: 'English',
+    resetSamples: '還原預設範例',
+    resetSamplesTitle: '清除暫存分頁並還原 4 份範例文件',
+    closeTabPrefix: '關閉',
+    renameTabHint: '雙擊重新命名分頁',
+    renameTabInputLabel: '編輯分頁顯示名稱',
+    dataTable: '資料表格',
+    rows: '列',
+    cols: '欄',
+    copyCsv: '複製 CSV',
+    copiedCsv: '已複製 CSV',
+    wrap: '自動換行',
+    wrapped: '已換行',
+    copyCode: '複製',
+    copiedCode: '已複製',
+    statusLines: '行數',
+    statusWords: '字數',
+    statusTables: '表格',
+    dropHint: '拖曳 .md 檔案至任意處即可開啟 · Ctrl+F 內文搜尋',
+    splitDividerTitle: '拖曳調整左右寬度（雙擊還原 50/50）',
+    emptyTitle: '沒有開啟中的分頁',
+    emptySubtitlePrefix: '直接拖曳',
+    emptySubtitleSuffix: '檔案至此視窗，或點擊下方按鈕開啟文件。',
+    openFileBtn: '開啟 .md 檔案',
+    newBlankTabBtn: '新增空白分頁',
+    dropOverlayTitle: '放開滑鼠以新分頁開啟 .md 檔案',
+    dropOverlaySubtitle: '支援多檔同時拖曳 · GFM 表格即時渲染',
+    quickFindPlaceholder: '搜尋檔案名稱或本頁標題...',
+    quickFindFiles: '已開啟的檔案',
+    quickFindHeadings: '本頁標題',
+    quickFindEmpty: (q) => `沒有符合「${q}」的項目`,
+    quickFindHintNavigate: '選擇',
+    quickFindHintSelect: '跳轉',
+    quickFindHintClose: '關閉',
+    findInDocPlaceholder: '搜尋本頁文字...',
+    findNoMatch: '無相符',
+    findPrev: '上一個 (Shift+Enter)',
+    findNext: '下一個 (Enter)',
+    findClose: '關閉 (Esc)',
+    toastInvalidFile: '請選擇 .md 或 .markdown 檔案',
+    toastLoaded: (n) => `已開啟 ${n} 個檔案`,
+    toastSaved: (name) => `已下載 ${name}`,
+    toastSavedDirect: (name) => `已直接存回本機：${name}`,
+    toastSaveFailed: (reason) => (reason ? `儲存失敗：${reason}` : '儲存失敗'),
+    toastSavedAs: (name) => `已另存新檔：${name}`,
+    toastSavedAsFallback: (name) => `瀏覽器不支援另存對話框，已下載：${name}`,
+    toastSaveAsFailed: (reason) => (reason ? `另存新檔失敗：${reason}` : '另存新檔失敗'),
+    toastResetSamples: '已還原預設範例文件',
+    inlineEditHint: 'Esc 取消 · Ctrl+Enter 或點外部完成',
+    inlineEditDone: '完成',
+    inlineEditCancel: '取消',
+    inlineEditEmptyPrompt: '點擊此處開始輸入 Markdown 內容...',
+    inlineEditPlaceholder: '輸入 Markdown 內容...',
+    inlineEditBlockTitle: '點擊編輯此區塊',
+    docMetaWords: (n) => `${n.toLocaleString()} 字`,
+    docMetaTables: (n) => `${n} 張表格`,
+    tableAutoBreakoutHint: '自動破格延展寬度',
+  },
+  en: {
+    appName: 'Vela',
+    openMd: 'Open .md',
+    openMdTitle: 'Open local .md file (Ctrl+O)',
+    newTab: 'New Tab',
+    newTabTitle: 'Create blank tab',
+    save: 'Save',
+    saveTitle: 'Save current .md file (Ctrl+S)',
+    saveAs: 'Save As',
+    saveAsTitle: 'Save as a new .md file (Ctrl+Shift+S)',
+    unsavedLabel: 'Unsaved changes',
+    preview: 'Preview',
+    split: 'Split',
+    raw: 'Raw',
+    fontSizeLabel: 'Font Size',
+    decreaseFont: 'Decrease font size',
+    increaseFont: 'Increase font size',
+    widthLabel: 'Page Width',
+    standardWidth: 'Standard',
+    wideWidth: 'Wide',
+    toggleWidthTitle: 'Toggle Standard / Wide width',
+    find: 'Find...',
+    findTitle: 'Quick find files & headings (Ctrl+K) · In-doc find (Ctrl+F)',
+    moreActions: 'More view actions',
+    themeMode: 'Appearance',
+    darkMode: 'Dark',
+    lightMode: 'Light',
+    toggleThemeTitle: 'Toggle Dark / Light theme',
+    settings: 'Settings',
+    settingsTitle: 'Preferences (Style, Theme & Language)',
+    stylePreset: 'Interface Style',
+    styleDefaultBadge: 'Default',
+    styleSwiss: 'Swiss',
+    styleSwissDesc: 'Crisp grid · Ice Cyan',
+    styleStudio: 'Studio',
+    styleStudioDesc: 'Calm graphite · High contrast',
+    stylePaper: 'Paper',
+    stylePaperDesc: 'Warm paper · Booktabs',
+    styleMono: 'Mono',
+    styleMonoDesc: 'Pure monochrome · Zero chroma',
+    styleTerminal: 'Terminal',
+    styleTerminalDesc: 'Classic CRT green · Monospace',
+    language: 'Language',
+    langZh: '繁體中文',
+    langEn: 'English',
+    resetSamples: 'Restore Sample Docs',
+    resetSamplesTitle: 'Reset saved tabs and restore the 4 sample documents',
+    closeTabPrefix: 'Close',
+    renameTabHint: 'Double-click to rename tab',
+    renameTabInputLabel: 'Edit tab display name',
+    dataTable: 'Data Table',
+    rows: 'rows',
+    cols: 'cols',
+    copyCsv: 'Copy CSV',
+    copiedCsv: 'Copied CSV',
+    wrap: 'Wrap',
+    wrapped: 'Wrapped',
+    copyCode: 'Copy',
+    copiedCode: 'Copied',
+    statusLines: 'Lines',
+    statusWords: 'Words',
+    statusTables: 'Tables',
+    dropHint: 'Drop .md files anywhere · Ctrl+F to find in doc',
+    splitDividerTitle: 'Drag to resize panes (double-click to reset 50/50)',
+    emptyTitle: 'No open tabs',
+    emptySubtitlePrefix: 'Drag and drop',
+    emptySubtitleSuffix: 'files anywhere in this window, or use the buttons below.',
+    openFileBtn: 'Open .md File',
+    newBlankTabBtn: 'New Blank Tab',
+    dropOverlayTitle: 'Drop to open .md file in a new tab',
+    dropOverlaySubtitle: 'Multi-file drop supported · Instant GFM table rendering',
+    quickFindPlaceholder: 'Search open files or headings...',
+    quickFindFiles: 'Open Files',
+    quickFindHeadings: 'Headings In Current File',
+    quickFindEmpty: (q) => `No results for "${q}"`,
+    quickFindHintNavigate: 'Navigate',
+    quickFindHintSelect: 'Jump',
+    quickFindHintClose: 'Close',
+    findInDocPlaceholder: 'Find in document...',
+    findNoMatch: '0 / 0',
+    findPrev: 'Previous (Shift+Enter)',
+    findNext: 'Next (Enter)',
+    findClose: 'Close (Esc)',
+    toastInvalidFile: 'Please select .md or .markdown files',
+    toastLoaded: (n) => `Opened ${n} ${n === 1 ? 'file' : 'files'}`,
+    toastSaved: (name) => `Downloaded ${name}`,
+    toastSavedDirect: (name) => `Saved directly to ${name}`,
+    toastSaveFailed: (reason) => (reason ? `Save failed: ${reason}` : 'Save failed'),
+    toastSavedAs: (name) => `Saved as new file: ${name}`,
+    toastSavedAsFallback: (name) => `Save dialog unavailable; downloaded: ${name}`,
+    toastSaveAsFailed: (reason) => (reason ? `Save As failed: ${reason}` : 'Save As failed'),
+    toastResetSamples: 'Sample documents restored',
+    inlineEditHint: 'Esc to cancel · Ctrl+Enter or click outside to apply',
+    inlineEditDone: 'Done',
+    inlineEditCancel: 'Cancel',
+    inlineEditEmptyPrompt: 'Click here to start writing Markdown...',
+    inlineEditPlaceholder: 'Write Markdown...',
+    inlineEditBlockTitle: 'Click to edit block',
+    docMetaWords: (n) => `${n.toLocaleString()} words`,
+    docMetaTables: (n) => `${n} ${n === 1 ? 'table' : 'tables'}`,
+    tableAutoBreakoutHint: 'Auto-expanded width',
+  },
+};

@@ -1,0 +1,96 @@
+export type ViewMode = 'preview' | 'split' | 'raw';
+
+export type WidthMode = 'standard' | 'wide';
+
+export interface MarkdownDocument {
+  readonly id: string;
+  readonly name: string;
+  readonly displayName?: string;
+  readonly folder: string;
+  readonly content: string;
+  readonly sizeBytes: number;
+  readonly lastModified: string;
+  readonly filePath?: string;
+  readonly isSample?: boolean;
+  readonly isDirty?: boolean;
+}
+
+export interface NativeFileWritable {
+  write: (data: string) => Promise<void>;
+  close: () => Promise<void>;
+}
+
+export interface NativeFileHandle {
+  readonly name: string;
+  getFile: () => Promise<File>;
+  createWritable: () => Promise<NativeFileWritable>;
+}
+
+export interface DesktopFilePayload {
+  readonly filePath: string;
+  readonly name: string;
+  readonly folder: string;
+  readonly content: string;
+  readonly sizeBytes: number;
+  readonly lastModifiedMs: number;
+}
+
+export interface DesktopSaveResult {
+  readonly ok: boolean;
+  readonly error?: string;
+}
+
+export interface DesktopSaveAsRequest {
+  readonly content: string;
+  readonly defaultName?: string;
+  readonly currentFilePath?: string;
+}
+
+export interface DesktopSaveAsResult {
+  readonly ok: boolean;
+  readonly canceled?: boolean;
+  readonly filePath?: string;
+  readonly name?: string;
+  readonly folder?: string;
+  readonly sizeBytes?: number;
+  readonly lastModifiedMs?: number;
+  readonly error?: string;
+}
+
+export interface VelaDesktopBridge {
+  readonly getInitialFiles: () => Promise<DesktopFilePayload[]>;
+  readonly saveFile: (filePath: string, content: string) => Promise<DesktopSaveResult>;
+  readonly saveAsFile: (payload: DesktopSaveAsRequest) => Promise<DesktopSaveAsResult>;
+  readonly onOpenFile: (cb: (payload: DesktopFilePayload) => void) => () => void;
+}
+
+export interface FilePickerAcceptType {
+  readonly description?: string;
+  readonly accept: Record<string, string[]>;
+}
+
+export interface WindowWithFilePicker extends Window {
+  velaDesktop?: VelaDesktopBridge;
+  showOpenFilePicker?: (options?: {
+    multiple?: boolean;
+    types?: FilePickerAcceptType[];
+  }) => Promise<NativeFileHandle[]>;
+  showSaveFilePicker?: (options?: {
+    suggestedName?: string;
+    types?: FilePickerAcceptType[];
+  }) => Promise<NativeFileHandle>;
+}
+
+export interface OutlineHeading {
+  readonly id: string;
+  readonly text: string;
+  readonly level: 1 | 2 | 3;
+}
+
+export interface DocumentStats {
+  readonly wordCount: number;
+  readonly readingMinutes: number;
+  readonly tableCount: number;
+  readonly headingCount: number;
+  readonly lineCount: number;
+}
