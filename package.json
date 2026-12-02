@@ -25,7 +25,8 @@
     "files": [
       "dist/**/*",
       "electron/**/*",
-      "build/icon.ico"
+      "build/icon.ico",
+      "!node_modules/**/*"
     ],
     "fileAssociations": [
       {
@@ -76,7 +77,12 @@
       "createStartMenuShortcut": true,
       "shortcutName": "Vela",
       "include": "build/installer.nsh"
-    }
+    },
+    "compression": "maximum",
+    "electronLanguages": [
+      "zh-TW",
+      "en-US"
+    ]
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
