@@ -21,8 +21,8 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost",
-      "devCsp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost ws://localhost:5173 http://localhost:5173"
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost",
+      "devCsp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost ws://localhost:5173 http://localhost:5173"
     }
   },
   "bundle": {
@@ -39,7 +39,7 @@
         "ext": [
           "md"
         ],
-        "name": "Markdown Document",
+        "name": "Vela.Markdown",
         "description": "Markdown Document",
         "role": "Editor"
       },
@@ -47,7 +47,7 @@
         "ext": [
           "markdown"
         ],
-        "name": "Markdown Document",
+        "name": "Vela.Markdown",
         "description": "Markdown Document",
         "role": "Editor"
       },
@@ -55,7 +55,7 @@
         "ext": [
           "mdown"
         ],
-        "name": "Markdown Document",
+        "name": "Vela.Markdown",
         "description": "Markdown Document",
         "role": "Editor"
       },
@@ -63,16 +63,8 @@
         "ext": [
           "mkd"
         ],
-        "name": "Markdown Document",
+        "name": "Vela.Markdown",
         "description": "Markdown Document",
-        "role": "Editor"
-      },
-      {
-        "ext": [
-          "txt"
-        ],
-        "name": "Text Document",
-        "description": "Text Document",
         "role": "Editor"
       }
     ],
