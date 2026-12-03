@@ -359,8 +359,8 @@ export function usePreferences(): {
                 ],
               },
               {
-                duration: 640,
-                easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                duration: 950,
+                easing: 'cubic-bezier(0.45, 0, 0.25, 1)',
                 pseudoElement: '::view-transition-new(root)',
               }
             );
