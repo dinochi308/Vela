@@ -7,6 +7,7 @@ import {
   FilePlus2,
   FolderOpen,
   Globe,
+  Lightbulb,
   Maximize2,
   Minimize2,
   Moon,
@@ -159,6 +160,7 @@ export function TopBar({
 
   // Flags kept for per-style decoration / tokens only (not structure)
   const isStudio = stylePreset === 'studio';
+  const isPaper = stylePreset === 'paper';
   const isMono = stylePreset === 'mono';
   const isTerminal = stylePreset === 'terminal';
   const isChristmas = stylePreset === 'christmas';
@@ -469,6 +471,8 @@ export function TopBar({
               <Moon className="w-3.5 h-3.5" {...iconProps} />
             ) : isChristmas ? (
               <Star className="w-3.5 h-3.5" {...iconProps} />
+            ) : isPaper ? (
+              <Lightbulb className="w-3.5 h-3.5" {...iconProps} />
             ) : (
               <Sun className="w-3.5 h-3.5" {...iconProps} />
             )}
@@ -570,6 +574,8 @@ export function TopBar({
                     <Moon className="w-3 h-3" {...iconProps} />
                   ) : isChristmas ? (
                     <Star className="w-3 h-3" {...iconProps} />
+                  ) : isPaper ? (
+                    <Lightbulb className="w-3 h-3" {...iconProps} />
                   ) : (
                     <Sun className="w-3 h-3" {...iconProps} />
                   )}
