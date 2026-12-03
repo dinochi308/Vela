@@ -12,7 +12,7 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/electron-save-as.test.cjs tests/web-save-as.test.ts tests/branding-vela.test.cjs tests/storage-migration.test.ts tests/preview-click-to-edit.test.ts tests/tab-rename.test.ts tests/tab-reorder.test.ts tests/cli-file-open.test.cjs tests/recent-files.test.ts tests/toc.test.ts tests/recent-file-access.test.cjs tests/bridge-detect.test.ts tests/external-link.test.ts tests/markdown-table.test.ts tests/ui-batch2-utils.test.ts tests/table-context-menu.test.ts",
+    "test": "node --test tests/electron-save-as.test.cjs tests/web-save-as.test.ts tests/branding-vela.test.cjs tests/storage-migration.test.ts tests/preview-click-to-edit.test.ts tests/tab-rename.test.ts tests/tab-reorder.test.ts tests/cli-file-open.test.cjs tests/recent-files.test.ts tests/toc.test.ts tests/recent-file-access.test.cjs tests/bridge-detect.test.ts tests/external-link.test.ts tests/markdown-table.test.ts tests/ui-batch2-utils.test.ts tests/table-context-menu.test.ts tests/window-title.test.ts",
     "icons:generate": "node scripts/generate-icons.mjs",
     "electron:build": "npm run build && electron-builder --win nsis",
     "tauri:dev": "tauri dev",

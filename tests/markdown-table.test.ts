@@ -123,7 +123,6 @@ test('both locales translate every table/replace/update/breadcrumb key', () => {
       'checkUpdate',
       'updateConfirm',
       'whatsNewTitle',
-      'breadcrumbCopyTitle',
     ] as const) {
       assert.ok(String(t[key]).trim().length > 0, `${locale}.${key} must be non-empty`);
     }

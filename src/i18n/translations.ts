@@ -50,8 +50,6 @@ export interface Translations {
   readonly resetSamples: string;
   readonly resetSamplesTitle: string;
   readonly openGithubTitle: string;
-  readonly breadcrumbCopyTitle: string;
-  readonly breadcrumbCopied: string;
   readonly replaceTitle: string;
   readonly replaceFindLabel: string;
   readonly replaceWithLabel: string;
@@ -196,8 +194,6 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     resetSamples: '還原預設範例',
     resetSamplesTitle: '清除暫存分頁並還原 4 份範例文件',
     openGithubTitle: '到 GitHub 開啟專案頁面',
-    breadcrumbCopyTitle: '複製檔案路徑',
-    breadcrumbCopied: '已複製路徑',
     replaceTitle: '取代',
     replaceFindLabel: '搜尋內容',
     replaceWithLabel: '取代為',
@@ -340,8 +336,6 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     resetSamples: 'Restore Sample Docs',
     resetSamplesTitle: 'Reset saved tabs and restore the 4 sample documents',
     openGithubTitle: 'Open the project page on GitHub',
-    breadcrumbCopyTitle: 'Copy file path',
-    breadcrumbCopied: 'Path copied',
     replaceTitle: 'Replace',
     replaceFindLabel: 'Search for',
     replaceWithLabel: 'Replace with',

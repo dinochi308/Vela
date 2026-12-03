@@ -12,11 +12,6 @@ import {
   replaceNextMatch,
 } from '../src/utils/replaceText.ts';
 import {
-  buildBreadcrumb,
-  collapseBreadcrumbMiddle,
-  normalizeDisplayPath,
-} from '../src/utils/pathBreadcrumb.ts';
-import {
   acquireWhatsNewLock,
   compareVersions,
   fetchReleaseNotes,
@@ -148,35 +143,6 @@ test('replaceText: document-level match count excludes frontmatter', () => {
   assert.equal(countReplaceMatchesInDocument(FRONTMATTER_DOC, 'name', true), 1);
   assert.equal(countReplaceMatchesInDocument(FRONTMATTER_DOC, 'name', false), 2);
   assert.equal(countReplaceMatches('---\r\nname: x\r\n---\r\nbody name', 'name', true), 2);
-});
-
-test('pathBreadcrumb: windows, UNC, posix and name-only paths', () => {
-  const win = buildBreadcrumb('C:\\Users\\me\\docs\\notes.md', 'notes.md');
-  assert.deepEqual(win.segments, ['C:', 'Users', 'me', 'docs', 'notes.md']);
-  assert.equal(win.full, 'C:\\Users\\me\\docs\\notes.md');
-
-  const unc = buildBreadcrumb('\\\\?\\UNC\\server\\share\\a.md', 'a.md');
-  assert.equal(unc.full, '\\\\server\\share\\a.md');
-
-  const posix = buildBreadcrumb('/home/me/notes.md', 'notes.md');
-  assert.deepEqual(posix.segments, ['home', 'me', 'notes.md']);
-
-  const nameOnly = buildBreadcrumb(undefined, 'untitled-1.md');
-  assert.deepEqual(nameOnly.segments, ['untitled-1.md']);
-  assert.equal(nameOnly.full, 'untitled-1.md');
-});
-
-test('pathBreadcrumb: middle collapse keeps head and tail', () => {
-  const collapsed = collapseBreadcrumbMiddle(['C:', 'a', 'b', 'c', 'd', 'e', 'file.md'], 5);
-  assert.equal(collapsed.collapsed, true);
-  assert.deepEqual(collapsed.segments, ['C:', 'a', '…', 'e', 'file.md']);
-  assert.equal(collapseBreadcrumbMiddle(['a', 'b', 'c'], 5).collapsed, false);
-});
-
-test('normalizeDisplayPath strips extended-length prefixes', () => {
-  assert.equal(normalizeDisplayPath('\\\\?\\C:\\x\\y.md'), 'C:\\x\\y.md');
-  assert.equal(normalizeDisplayPath('\\\\?\\UNC\\s\\share\\a.md'), '\\\\s\\share\\a.md');
-  assert.equal(normalizeDisplayPath('/plain/path.md'), '/plain/path.md');
 });
 
 test('whatsNew: version compare and first-run gating', () => {
