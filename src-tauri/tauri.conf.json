@@ -27,11 +27,43 @@
   },
   "bundle": {
     "active": true,
-    "targets": [
-      "nsis"
+    "targets": ["nsis"],
+    "publisher": "Vela",
+    "icon": ["../build/icon.ico"],
+    "fileAssociations": [
+      {
+        "ext": "md",
+        "name": "Markdown Document",
+        "description": "Markdown Document",
+        "role": "Editor"
+      },
+      {
+        "ext": "markdown",
+        "name": "Markdown Document",
+        "description": "Markdown Document",
+        "role": "Editor"
+      },
+      {
+        "ext": "mdown",
+        "name": "Markdown Document",
+        "description": "Markdown Document",
+        "role": "Editor"
+      },
+      {
+        "ext": "mkd",
+        "name": "Markdown Document",
+        "description": "Markdown Document",
+        "role": "Editor"
+      },
+      {
+        "ext": "txt",
+        "name": "Text Document",
+        "description": "Text Document",
+        "role": "Editor"
+      }
     ],
-    "icon": [
-      "../build/icon.ico"
-    ]
+    "nsis": {
+      "installMode": "currentUser"
+    }
   }
 }
