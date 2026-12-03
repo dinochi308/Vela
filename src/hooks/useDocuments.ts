@@ -32,6 +32,7 @@ import {
   serializeRecentFiles,
 } from '../utils/recentFiles';
 import { applyTabRename } from '../utils/tabRename';
+import { reorderTabById } from '../utils/tabReorder';
 
 const TABS_STORAGE_KEY = STORAGE_KEYS.tabs.key;
 const ACTIVE_STORAGE_KEY = STORAGE_KEYS.activeTab.key;
@@ -368,6 +369,15 @@ export function useDocuments(t: Translations) {
     setDocuments((prev) => applyTabRename(prev, id, nextDisplayName));
   }, []);
 
+  // Drag-and-drop / keyboard tab reordering, keyed by doc.id. Order is
+  // persisted by the existing auto-persist effect on `documents`.
+  const moveTab = useCallback(
+    (sourceId: string, targetId: string, placeBefore: boolean) => {
+      setDocuments((prev) => reorderTabById(prev, sourceId, targetId, placeBefore));
+    },
+    []
+  );
+
   const closeTab = useCallback(
     (id: string) => {
       fileHandlesRef.current.delete(id);
@@ -464,6 +474,7 @@ export function useDocuments(t: Translations) {
     createNewTab,
     updateActiveContent,
     renameTab,
+    moveTab,
     closeTab,
     saveActiveDocument,
     saveAsActiveDocument,

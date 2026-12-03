@@ -292,7 +292,8 @@ test('TabBar preserves real filePath in tooltip and wires IME, drag, close, midd
   assert.ok(tabBarSrc.includes('isComposing: e.nativeEvent.isComposing'));
   assert.ok(tabBarSrc.includes('el.focus()'));
   assert.ok(tabBarSrc.includes('el.select()'));
-  assert.ok(tabBarSrc.includes('draggable: isEditing ? false : undefined'));
+  assert.ok(tabBarSrc.includes('draggable: !isEditing'), 'tabs are draggable except while renaming');
+  assert.ok(tabBarSrc.includes('if (isEditing) {\n        e.preventDefault();\n        return;\n      }'), 'drag start is blocked while a rename input is open');
   assert.ok(tabBarSrc.includes('draggable={false}'));
   assert.ok(tabBarSrc.includes('onDragStart'));
   assert.ok(tabBarSrc.includes('onAuxClick'));

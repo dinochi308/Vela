@@ -13,6 +13,7 @@ import {
   resolveTabRenameKeyAction,
   type TabRenameGuard,
 } from '../utils/tabRename';
+import { getDropSide, resolveKeyboardReorder } from '../utils/tabReorder';
 
 export interface TabBarProps {
   readonly documents: readonly MarkdownDocument[];
@@ -22,6 +23,7 @@ export interface TabBarProps {
   readonly onRenameTab: (id: string, nextDisplayName: string) => void;
   readonly onCloseTab: (id: string) => void;
   readonly onNewTab: () => void;
+  readonly onReorderTab: (sourceId: string, targetId: string, placeBefore: boolean) => void;
   readonly t: Translations;
 }
 
@@ -33,6 +35,7 @@ export function TabBar({
   onRenameTab,
   onCloseTab,
   onNewTab,
+  onReorderTab,
   t,
 }: TabBarProps) {
   const isSwiss = stylePreset === 'swiss';
@@ -43,6 +46,19 @@ export function TabBar({
 
   const [editingTabId, setEditingTabId] = useState<string | null>(null);
   const [draftName, setDraftName] = useState<string>('');
+
+  // Tab drag-to-reorder state. The ref is the source of truth during native
+  // drag events (state updates may not be flushed between dragstart and the
+  // first dragover); the state copy drives the drop indicator.
+  const draggingIdRef = useRef<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<{ id: string; side: 'before' | 'after' } | null>(
+    null
+  );
+
+  const clearDragState = () => {
+    draggingIdRef.current = null;
+    setDropTarget(null);
+  };
 
   const inputRef = useRef<HTMLInputElement>(null);
   const renameGuardRef = useRef<TabRenameGuard>(createTabRenameGuard());
@@ -177,7 +193,7 @@ export function TabBar({
     role: 'tab' as const,
     'aria-selected': doc.id === activeId,
     tabIndex: 0,
-    draggable: isEditing ? false : undefined,
+    draggable: !isEditing,
     title: getTabTooltip(doc, t.renameTabHint),
     onClick: () => {
       if (!isEditing) {
@@ -198,10 +214,65 @@ export function TabBar({
     },
     onKeyDown: (e: React.KeyboardEvent<HTMLDivElement>) => {
       if (isEditing) return;
+      // Keyboard alternative to dragging: Alt+Left/Right moves the tab one slot.
+      if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        const plan = resolveKeyboardReorder(
+          documents,
+          doc.id,
+          e.key === 'ArrowLeft' ? 'left' : 'right'
+        );
+        if (plan) {
+          e.preventDefault();
+          e.stopPropagation();
+          onReorderTab(doc.id, plan.targetId, plan.placeBefore);
+        }
+        return;
+      }
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         onSelectTab(doc.id);
       }
+    },
+    onDragStart: (e: React.DragEvent<HTMLDivElement>) => {
+      if (isEditing) {
+        e.preventDefault();
+        return;
+      }
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', doc.id);
+      draggingIdRef.current = doc.id;
+    },
+    onDragOver: (e: React.DragEvent<HTMLDivElement>) => {
+      // Only react to our own internal tab drags: OS file drags keep the
+      // App-level drop-to-open behavior untouched.
+      if (draggingIdRef.current === null || draggingIdRef.current === doc.id) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      setDropTarget({
+        id: doc.id,
+        side: getDropSide(e.clientX, e.currentTarget.getBoundingClientRect()),
+      });
+    },
+    onDragLeave: (e: React.DragEvent<HTMLDivElement>) => {
+      const next = e.relatedTarget as Node | null;
+      if (next && e.currentTarget.contains(next)) return;
+      if (draggingIdRef.current !== null) {
+        setDropTarget(null);
+      }
+    },
+    onDrop: (e: React.DragEvent<HTMLDivElement>) => {
+      const sourceId = draggingIdRef.current;
+      if (sourceId === null || sourceId === doc.id) {
+        clearDragState();
+        return;
+      }
+      e.preventDefault();
+      const side = getDropSide(e.clientX, e.currentTarget.getBoundingClientRect());
+      clearDragState();
+      onReorderTab(sourceId, doc.id, side === 'before');
+    },
+    onDragEnd: () => {
+      clearDragState();
     },
   });
 
@@ -224,6 +295,20 @@ export function TabBar({
         const nextDoc = documents[idx + 1];
         const isNextActive = nextDoc?.id === activeId;
         const tabInteractionProps = getTabInteractionProps(doc, isEditing);
+        const dropIndicatorBefore =
+          dropTarget?.id === doc.id && dropTarget.side === 'before' ? (
+            <span
+              className="absolute -left-px top-0 bottom-0 w-[2px] bg-accent z-20"
+              aria-hidden="true"
+            />
+          ) : null;
+        const dropIndicatorAfter =
+          dropTarget?.id === doc.id && dropTarget.side === 'after' ? (
+            <span
+              className="absolute -right-px top-0 bottom-0 w-[2px] bg-accent z-20"
+              aria-hidden="true"
+            />
+          ) : null;
 
         if (isTerminal) {
           return (
@@ -254,6 +339,8 @@ export function TabBar({
                   *
                 </span>
               )}
+              {dropIndicatorBefore}
+              {dropIndicatorAfter}
               <button
                 type="button"
                 onMouseDown={(e) => {
@@ -303,6 +390,8 @@ export function TabBar({
                   aria-label={t.unsavedLabel}
                 />
               )}
+              {dropIndicatorBefore}
+              {dropIndicatorAfter}
               <button
                 type="button"
                 onMouseDown={(e) => {
@@ -349,6 +438,8 @@ export function TabBar({
                   aria-label={t.unsavedLabel}
                 />
               )}
+              {dropIndicatorBefore}
+              {dropIndicatorAfter}
               <button
                 type="button"
                 onMouseDown={(e) => {
@@ -400,6 +491,8 @@ export function TabBar({
                   aria-label={t.unsavedLabel}
                 />
               )}
+              {dropIndicatorBefore}
+              {dropIndicatorAfter}
               <button
                 type="button"
                 onMouseDown={(e) => {
