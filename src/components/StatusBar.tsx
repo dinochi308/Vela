@@ -41,7 +41,7 @@ export function StatusBar({
 
         {activeDocument && (
           <>
-            {!isTerminal && <span className="text-outline-variant">|</span>}
+            {!isTerminal && <span className="vela-status-sep text-outline-variant">|</span>}
             <span
               className={`truncate max-w-[260px] ${
                 isTerminal ? 'text-on-surface' : 'text-on-surface-variant'
@@ -51,7 +51,7 @@ export function StatusBar({
               {activeDocument.isDirty ? (isTerminal ? '* ' : '• ') : ''}
               {activeDocument.filePath || activeDocument.name}
             </span>
-            {!isTerminal && <span className="text-outline-variant">|</span>}
+            {!isTerminal && <span className="vela-status-sep text-outline-variant">|</span>}
             <span className="tabular-nums truncate text-on-surface-muted">
               {isTerminal
                 ? `${stats.lineCount}L, ${stats.wordCount.toLocaleString()}W, ${stats.tableCount}T`
@@ -81,7 +81,7 @@ export function StatusBar({
         ) : (
           <>
             <span className="hidden md:inline">{t.dropHint}</span>
-            <span className="hidden sm:inline text-outline-variant">|</span>
+            <span className="vela-status-sep hidden sm:inline text-outline-variant">|</span>
             <span className="hidden sm:inline">UTF-8</span>
             <span className="hidden sm:inline">LF</span>
           </>

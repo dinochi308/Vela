@@ -11,6 +11,7 @@ import { TocSidebar } from './components/TocSidebar';
 import { TopBar } from './components/TopBar';
 import { UpdateToast } from './components/UpdateToast';
 import { VelaLogo } from './components/VelaLogo';
+import { ChristmasEmptyArt } from './components/VelaLogoChristmas';
 import { WhatsNewModal } from './components/WhatsNewModal';
 import { useDocuments } from './hooks/useDocuments';
 import { useOutline } from './hooks/useOutline';
@@ -614,7 +615,13 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
                       : 'rounded-lg'
               }`}
             >
-              <VelaLogo className="vela-brand-logo w-12 h-12 mx-auto" title={t.appName} />
+              {stylePreset === 'christmas' ? (
+                <div className="w-12 h-12 mx-auto text-on-surface-muted">
+                  <ChristmasEmptyArt className="w-12 h-12" />
+                </div>
+              ) : (
+                <VelaLogo className="vela-brand-logo w-12 h-12 mx-auto" title={t.appName} />
+              )}
               <div className="space-y-1.5">
                 <h2 className="text-sm font-headline font-semibold text-on-surface">
                   {t.emptyTitle}

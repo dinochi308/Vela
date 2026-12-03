@@ -25,6 +25,7 @@ import type { Locale, StylePreset, ThemeMode, Translations } from '../i18n/trans
 import type { ViewMode, WidthMode } from '../types/document';
 import type { UpdateCheckStatus } from '../utils/updateCheck';
 import { VelaLogo } from './VelaLogo';
+import { VelaLogoChristmas } from './VelaLogoChristmas';
 import { VELA_GITHUB_URL, openProjectPage } from '../utils/externalUrl';
 
 export interface TopBarProps {
@@ -116,7 +117,7 @@ const STYLE_OPTIONS: ReadonlyArray<{
   {
     id: 'christmas',
     bgSwatch: '#0D1410',
-    accentSwatch: '#E3B341',
+    accentSwatch: '#E0565C',
     labelKey: 'styleChristmas',
     descKey: 'styleChristmasDesc',
   },
@@ -241,10 +242,17 @@ export function TopBar({
           <span
             className={`inline-flex items-center justify-center p-0.5 border border-outline/40 bg-surface-dim ${radiusCls}`}
           >
-            <VelaLogo
-              className="vela-brand-logo w-[20px] h-[20px] flex-shrink-0"
-              decorative
-            />
+            {isChristmas ? (
+              <VelaLogoChristmas
+                className="vela-brand-logo w-[20px] h-[20px] flex-shrink-0"
+                decorative
+              />
+            ) : (
+              <VelaLogo
+                className="vela-brand-logo w-[20px] h-[20px] flex-shrink-0"
+                decorative
+              />
+            )}
           </span>
           {isTerminal ? (
             <span className="hidden sm:inline-flex items-center whitespace-nowrap text-xs font-mono font-semibold text-accent terminal-glow tracking-wide">

@@ -314,7 +314,7 @@ export function TabBar({
             }`}
           >
             {isActive && (
-              <span className="absolute left-0 right-0 top-0 h-[2px] bg-accent" />
+              <span className="vela-tab-active-bar absolute left-0 right-0 top-0 h-[2px] bg-accent" />
             )}
             {isActive && isTerminal && (
               <span className="text-accent font-semibold select-none" aria-hidden="true">
