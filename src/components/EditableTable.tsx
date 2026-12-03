@@ -26,23 +26,17 @@ export interface EditableTableBlockProps {
   readonly t: Translations;
 }
 
-function toolbarButtonCls(isTerminal: boolean): string {
-  return `h-6 inline-flex items-center gap-1 px-1.5 text-[11px] font-mono text-on-surface-muted hover:text-on-surface hover:bg-surface-variant disabled:opacity-30 disabled:pointer-events-none transition-colors ${
-    isTerminal ? 'rounded-none' : 'rounded-[3px]'
-  }`;
-}
-
 /**
  * Source-synced table editing wrapper. Click selects a cell, double-click
- * edits its text, and right-click opens a menu that adds/removes the
- * clicked column (rows keep their toolbar buttons). Every operation
- * re-parses the block from the live document, mutates the pure table
- * model, serializes it back and hands the result to the caller — the
- * preview then re-renders from the updated Markdown source.
+ * edits its text, and right-click opens a menu that inserts below / deletes
+ * the clicked row and adds to the right of / deletes the clicked column.
+ * Every operation re-parses the block from the live document, mutates the
+ * pure table model, serializes it back and hands the result to the caller —
+ * the preview then re-renders from the updated Markdown source.
  */
 
 const CONTEXT_MENU_W = 148;
-const CONTEXT_MENU_H = 84;
+const CONTEXT_MENU_H = 124;
 
 function clampMenuPosition(x: number, y: number): { x: number; y: number } {
   return {
@@ -61,8 +55,8 @@ export function EditableTableBlock({
   const [activeCell, setActiveCell] = useState<TableCellRef | null>(null);
   const [editingCell, setEditingCell] = useState<TableCellRef | null>(null);
   const [draft, setDraft] = useState('');
-  const [columnMenu, setColumnMenu] = useState<
-    { col: number; x: number; y: number } | null
+  const [cellMenu, setCellMenu] = useState<
+    { row: number; col: number; x: number; y: number } | null
   >(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -107,18 +101,20 @@ export function EditableTableBlock({
     setDraft('');
   };
 
-  const handleAddRow = () => {
+  const handleAddRow = (row: number) => {
     const table = parse();
     if (!table) return;
-    const afterRow = activeCell
-      ? Math.min(activeCell.row, table.body.length)
-      : table.body.length;
-    applyTable((current) => insertRowAfter(current, afterRow));
+    // Insert below the right-clicked row; row 0 (header) inserts at the top
+    // of the body.
+    applyTable((current) =>
+      insertRowAfter(current, Math.min(row, current.body.length))
+    );
   };
 
-  const handleDeleteRow = () => {
-    if (!activeCell || activeCell.row < 1) return; // header cannot be removed
-    const row = activeCell.row;
+  const handleDeleteRow = (row: number) => {
+    if (row < 1) return; // header cannot be removed
+    const table = parse();
+    if (!table || table.body.length <= 1) return; // keep at least one body row
     applyTable((current) => deleteRow(current, row));
     setActiveCell(null);
   };
@@ -146,21 +142,21 @@ export function EditableTableBlock({
     if (editingCell) return;
     setActiveCell({ row, col });
     const { x: cx, y: cy } = clampMenuPosition(x, y);
-    setColumnMenu({ col, x: cx, y: cy });
+    setCellMenu({ row, col, x: cx, y: cy });
   };
 
   // Close the menu on any outside interaction (click, Esc, scroll, resize).
   useEffect(() => {
-    if (!columnMenu) return;
-    const close = () => setColumnMenu(null);
+    if (!cellMenu) return;
+    const close = () => setCellMenu(null);
     const onPointerDown = (e: MouseEvent) => {
       if (menuRef.current && e.target instanceof Node && menuRef.current.contains(e.target)) {
         return;
       }
-      setColumnMenu(null);
+      setCellMenu(null);
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setColumnMenu(null);
+      if (e.key === 'Escape') setCellMenu(null);
     };
     document.addEventListener('pointerdown', onPointerDown, true);
     document.addEventListener('keydown', onKeyDown, true);
@@ -172,7 +168,7 @@ export function EditableTableBlock({
       window.removeEventListener('resize', close);
       window.removeEventListener('scroll', close, true);
     };
-  }, [columnMenu]);
+  }, [cellMenu]);
 
   const cells: TableEditableCells = {
     activeCell,
@@ -186,10 +182,10 @@ export function EditableTableBlock({
     onCellContextMenu: handleCellContextMenu,
   };
 
-  const btnCls = toolbarButtonCls(isTerminal);
   const table = parse();
   const hasTable = table !== null;
   const colCount = table ? table.header.cells.length : 0;
+  const bodyCount = table ? table.body.length : 0;
 
   return (
     <div data-no-preview-edit="true" className="space-y-1.5">
@@ -199,51 +195,62 @@ export function EditableTableBlock({
         onClick={(e) => e.stopPropagation()}
         onDoubleClick={(e) => e.stopPropagation()}
       >
-        <button
-          type="button"
-          onClick={handleAddRow}
-          disabled={!hasTable}
-          className={btnCls}
-          title={t.tableAddRow}
-        >
-          <Plus className="w-3 h-3" strokeWidth={1.5} />
-          {t.tableAddRow}
-        </button>
-        <button
-          type="button"
-          onClick={handleDeleteRow}
-          disabled={!hasTable || !activeCell || activeCell.row < 1}
-          className={btnCls}
-          title={t.tableDeleteRow}
-        >
-          <Trash2 className="w-3 h-3" strokeWidth={1.5} />
-          {t.tableDeleteRow}
-        </button>
-        <span className="text-[10px] font-mono text-on-surface-muted ml-1">
+        <span className="text-[10px] font-mono text-on-surface-muted">
           {t.tableEditHint}
         </span>
       </div>
       {renderTable(cells)}
-      {columnMenu && (
+      {cellMenu && (
         <div
           ref={menuRef}
           role="menu"
-          aria-label={t.tableAddCol}
+          aria-label={t.tableEditMenu}
           data-no-preview-edit="true"
           className={`fixed z-50 min-w-[140px] bg-surface-container-high border border-outline-variant shadow-lg py-1 ${
             isTerminal ? 'rounded-none font-mono' : 'rounded-md'
           }`}
-          style={{ left: columnMenu.x, top: columnMenu.y }}
+          style={{ left: cellMenu.x, top: cellMenu.y }}
           onMouseDown={(e) => e.stopPropagation()}
         >
           <button
             type="button"
             role="menuitem"
+            disabled={!hasTable}
             onClick={() => {
-              handleAddColumn(columnMenu.col);
-              setColumnMenu(null);
+              handleAddRow(cellMenu.row);
+              setCellMenu(null);
             }}
-            className={`w-full h-7 px-3 inline-flex items-center gap-2 text-[12px] text-on-surface hover:bg-surface-variant transition-colors ${
+            className={`w-full h-7 px-3 inline-flex items-center gap-2 text-[12px] text-on-surface hover:bg-surface-variant disabled:opacity-30 disabled:pointer-events-none transition-colors ${
+              isTerminal ? 'rounded-none font-mono' : ''
+            }`}
+          >
+            <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
+            {t.tableAddRow}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            disabled={!hasTable || cellMenu.row < 1 || bodyCount <= 1}
+            onClick={() => {
+              handleDeleteRow(cellMenu.row);
+              setCellMenu(null);
+            }}
+            className={`w-full h-7 px-3 inline-flex items-center gap-2 text-[12px] text-on-surface hover:bg-surface-variant disabled:opacity-30 disabled:pointer-events-none transition-colors ${
+              isTerminal ? 'rounded-none font-mono' : ''
+            }`}
+          >
+            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+            {t.tableDeleteRow}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            disabled={!hasTable}
+            onClick={() => {
+              handleAddColumn(cellMenu.col);
+              setCellMenu(null);
+            }}
+            className={`w-full h-7 px-3 inline-flex items-center gap-2 text-[12px] text-on-surface hover:bg-surface-variant disabled:opacity-30 disabled:pointer-events-none transition-colors ${
               isTerminal ? 'rounded-none font-mono' : ''
             }`}
           >
@@ -253,10 +260,10 @@ export function EditableTableBlock({
           <button
             type="button"
             role="menuitem"
-            disabled={colCount <= 1}
+            disabled={!hasTable || colCount <= 1}
             onClick={() => {
-              handleDeleteColumn(columnMenu.col);
-              setColumnMenu(null);
+              handleDeleteColumn(cellMenu.col);
+              setCellMenu(null);
             }}
             className={`w-full h-7 px-3 inline-flex items-center gap-2 text-[12px] text-on-surface hover:bg-surface-variant disabled:opacity-30 disabled:pointer-events-none transition-colors ${
               isTerminal ? 'rounded-none font-mono' : ''
