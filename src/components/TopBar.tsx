@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Check,
   Columns2,
-  Copy,
   Eye,
   FileCode2,
   FilePlus2,
@@ -27,8 +26,6 @@ import type { Locale, StylePreset, ThemeMode, Translations } from '../i18n/trans
 import type { ViewMode, WidthMode } from '../types/document';
 import type { UpdateCheckStatus } from '../utils/updateCheck';
 import { VelaLogo } from './VelaLogo';
-import type { Breadcrumb } from '../utils/pathBreadcrumb';
-import { collapseBreadcrumbMiddle } from '../utils/pathBreadcrumb';
 import { VELA_GITHUB_URL, openProjectPage } from '../utils/externalUrl';
 
 export interface TopBarProps {
@@ -55,8 +52,6 @@ export interface TopBarProps {
   readonly onChangeLocale: (locale: Locale) => void;
   readonly onResetSamples: () => void;
   readonly onOpenReplace: () => void;
-  readonly breadcrumb: Breadcrumb | null;
-  readonly isBreadcrumbDirty: boolean;
   readonly updateCheckStatus: UpdateCheckStatus;
   readonly availableUpdateVersion: string | null;
   readonly onCheckUpdate: () => void;
@@ -143,8 +138,6 @@ export function TopBar({
   onChangeLocale,
   onResetSamples,
   onOpenReplace,
-  breadcrumb,
-  isBreadcrumbDirty,
   updateCheckStatus,
   availableUpdateVersion,
   onCheckUpdate,
@@ -152,23 +145,6 @@ export function TopBar({
 }: TopBarProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [overflowOpen, setOverflowOpen] = useState(false);
-  const [pathCopied, setPathCopied] = useState(false);
-
-  const handleCopyPath = () => {
-    if (!breadcrumb) return;
-    const write = navigator.clipboard?.writeText(breadcrumb.full);
-    if (write) {
-      void write.then(
-        () => {
-          setPathCopied(true);
-          window.setTimeout(() => setPathCopied(false), 1500);
-        },
-        () => {
-          // Clipboard unavailable — leave the tooltip untouched.
-        }
-      );
-    }
-  };
   const settingsRef = useRef<HTMLDivElement>(null);
   const overflowRef = useRef<HTMLDivElement>(null);
 
@@ -497,61 +473,6 @@ export function TopBar({
           </div>
         )}
       </div>
-
-      {/* Active document breadcrumb: real file name + directory path */}
-      {breadcrumb && (
-        <div
-          className={`flex-1 min-w-0 hidden lg:flex items-center justify-center ${
-            isSwiss || isTerminal
-              ? 'h-full px-2 border-l border-r border-outline-variant'
-              : 'px-2'
-          }`}
-        >
-          <span
-            className="flex items-center gap-1 min-w-0 text-[11px] font-mono text-on-surface-muted"
-            title={breadcrumb.full}
-          >
-            {isBreadcrumbDirty && (
-              <span className="text-accent flex-shrink-0" title={t.unsavedLabel} aria-hidden="true">
-                •
-              </span>
-            )}
-            {collapseBreadcrumbMiddle(breadcrumb.segments, 5).segments.map((seg, i, arr) => {
-              const isFile = i === arr.length - 1;
-              const isEllipsis = seg === '…';
-              return (
-                <span key={`${seg}-${i}`} className="flex items-center gap-1 min-w-0">
-                  {i > 0 && (
-                    <span className="text-outline flex-shrink-0" aria-hidden="true">
-                      ›
-                    </span>
-                  )}
-                  <span
-                    className={`truncate ${isFile ? 'text-on-surface-variant' : ''} ${
-                      isEllipsis ? 'select-none' : ''
-                    }`}
-                  >
-                    {seg}
-                  </span>
-                </span>
-              );
-            })}
-            <button
-              type="button"
-              onClick={handleCopyPath}
-              title={pathCopied ? t.breadcrumbCopied : t.breadcrumbCopyTitle}
-              aria-label={pathCopied ? t.breadcrumbCopied : t.breadcrumbCopyTitle}
-              className="p-0.5 flex-shrink-0 text-on-surface-muted hover:text-on-surface hover:bg-surface-variant rounded-[3px] transition-colors"
-            >
-              {pathCopied ? (
-                <Check className="w-3 h-3 text-status-stable" strokeWidth={1.5} />
-              ) : (
-                <Copy className="w-3 h-3" strokeWidth={1.5} />
-              )}
-            </button>
-          </span>
-        </div>
-      )}
 
       {/* Right Section: Width Toggle (ALL 5 styles), Quick Find, Overflow (Paper), Theme Toggle, Settings */}
       <div className={`flex items-center flex-shrink-0 ${isSwiss || isTerminal ? 'h-full' : 'gap-1.5'}`}>

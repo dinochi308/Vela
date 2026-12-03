@@ -17,7 +17,7 @@ import { useOutline } from './hooks/useOutline';
 import { getDefaultFontSizeForStyle, usePreferences } from './hooks/usePreferences';
 import { useUpdateChecker } from './hooks/useUpdateChecker';
 import type { ViewMode } from './types/document';
-import { buildBreadcrumb } from './utils/pathBreadcrumb';
+import { applyWindowTitle } from './utils/windowTitle';
 import { readStorageWithMigration, STORAGE_KEYS } from './utils/storageMigration';
 import {
   acquireWhatsNewLock,
@@ -289,11 +289,18 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
     [updateActiveContent]
   );
 
-  const breadcrumb = useMemo(
-    () =>
-      activeDocument ? buildBreadcrumb(activeDocument.filePath, activeDocument.name) : null,
-    [activeDocument?.filePath, activeDocument?.name, activeDocument]
-  );
+  // Native window title follows the active document: path + file name under
+  // Tauri, document.title fallback elsewhere. Identity changes only when the
+  // title-relevant fields change, so ordinary edits don't re-run it.
+  const titleDoc = useMemo(() => {
+    if (!activeDocument) return null;
+    return { name: activeDocument.name, filePath: activeDocument.filePath };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeDocument?.id, activeDocument?.name, activeDocument?.filePath]);
+
+  useEffect(() => {
+    applyWindowTitle(titleDoc);
+  }, [titleDoc]);
 
   const handleOpenFilePicker = useCallback(async () => {
     const handled = await openLocalWithFilePicker();
@@ -541,8 +548,6 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
         onChangeLocale={setLocale}
         onResetSamples={resetSamples}
         onOpenReplace={() => setReplaceOpen(true)}
-        breadcrumb={breadcrumb}
-        isBreadcrumbDirty={Boolean(activeDocument?.isDirty)}
         updateCheckStatus={updateChecker.status}
         availableUpdateVersion={updateChecker.update?.version ?? null}
         onCheckUpdate={() => updateChecker.check('manual')}
