@@ -29,6 +29,13 @@ export interface TableEditableCells {
   readonly onCellDoubleClick: (row: number, col: number) => void;
   readonly onCellCommit: () => void;
   readonly onCellCancel: () => void;
+  /** Right-click on a cell: opens the add/delete-column menu at (x, y). */
+  readonly onCellContextMenu: (
+    row: number,
+    col: number,
+    x: number,
+    y: number
+  ) => void;
 }
 
 function isSameCell(
@@ -496,6 +503,16 @@ export function StyledTable({ children, stylePreset, t, editableCells }: StyledT
                             : handleSort(idx)
                         }
                         onDoubleClick={() => editableCells?.onCellDoubleClick(0, idx)}
+                        onContextMenu={(e) => {
+                          if (!editableCells) return;
+                          e.preventDefault();
+                          editableCells.onCellContextMenu(
+                            0,
+                            idx,
+                            e.clientX,
+                            e.clientY
+                          );
+                        }}
                         className={`py-2.5 px-3 font-body text-[0.86em] font-medium select-none cursor-pointer transition-colors ${alignClass} ${
                           isSorted
                             ? 'text-accent'
@@ -544,6 +561,16 @@ export function StyledTable({ children, stylePreset, t, editableCells }: StyledT
                           key={cellIdx}
                           onClick={() => editableCells?.onCellClick(rowIdx + 1, cellIdx)}
                           onDoubleClick={() => editableCells?.onCellDoubleClick(rowIdx + 1, cellIdx)}
+                          onContextMenu={(e) => {
+                            if (!editableCells) return;
+                            e.preventDefault();
+                            editableCells.onCellContextMenu(
+                              rowIdx + 1,
+                              cellIdx,
+                              e.clientX,
+                              e.clientY
+                            );
+                          }}
                           className={`py-2.5 px-3 text-on-surface-variant ${getAlignClass(align)} ${
                             cellIdx === 0 ? 'font-mono text-[0.92em] text-on-surface font-medium' : ''
                           } ${isNumeric ? 'font-mono tabular-nums text-[0.92em]' : 'font-body'} ${
@@ -701,6 +728,11 @@ export function StyledTable({ children, stylePreset, t, editableCells }: StyledT
                         editableCells ? editableCells.onCellClick(0, idx) : handleSort(idx)
                       }
                       onDoubleClick={() => editableCells?.onCellDoubleClick(0, idx)}
+                      onContextMenu={(e) => {
+                        if (!editableCells) return;
+                        e.preventDefault();
+                        editableCells.onCellContextMenu(0, idx, e.clientX, e.clientY);
+                      }}
                       className={`${
                         isSwiss || isTerminal || isMono ? 'py-2.5 px-3.5' : 'py-2.5 px-4'
                       } ${
@@ -768,6 +800,16 @@ export function StyledTable({ children, stylePreset, t, editableCells }: StyledT
                         key={cellIdx}
                         onClick={() => editableCells?.onCellClick(rowIdx + 1, cellIdx)}
                         onDoubleClick={() => editableCells?.onCellDoubleClick(rowIdx + 1, cellIdx)}
+                        onContextMenu={(e) => {
+                          if (!editableCells) return;
+                          e.preventDefault();
+                          editableCells.onCellContextMenu(
+                            rowIdx + 1,
+                            cellIdx,
+                            e.clientX,
+                            e.clientY
+                          );
+                        }}
                         className={`${
                           isSwiss || isTerminal || isMono ? 'py-2.5 px-3.5' : 'py-2.5 px-4'
                         } text-on-surface-variant ${getAlignClass(align)} ${
