@@ -80,6 +80,17 @@ export interface Translations {
   readonly quickFindHintNavigate: string;
   readonly quickFindHintSelect: string;
   readonly quickFindHintClose: string;
+  readonly recentFiles: string;
+  readonly recentClearAll: string;
+  readonly recentClearConfirm: string;
+  readonly recentUndo: string;
+  readonly recentRemoveTitle: string;
+  readonly toastRecentMissing: (name: string) => string;
+  readonly tocTitle: string;
+  readonly tocExpand: string;
+  readonly tocCollapse: string;
+  readonly recentSectionShow: string;
+  readonly recentSectionHide: string;
   readonly findInDocPlaceholder: string;
   readonly findNoMatch: string;
   readonly findPrev: string;
@@ -184,6 +195,17 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     quickFindHintNavigate: '選擇',
     quickFindHintSelect: '跳轉',
     quickFindHintClose: '關閉',
+    recentFiles: '最近開啟',
+    recentClearAll: '清空',
+    recentClearConfirm: '確認清空？',
+    recentUndo: '復原',
+    recentRemoveTitle: '從最近列表移除',
+    toastRecentMissing: (name) => `檔案不存在或已移除：${name}`,
+    tocTitle: '目錄',
+    tocExpand: '展開目錄',
+    tocCollapse: '收起目錄',
+    recentSectionShow: '展開最近開啟',
+    recentSectionHide: '收起最近開啟',
     findInDocPlaceholder: '搜尋本頁文字...',
     findNoMatch: '無相符',
     findPrev: '上一個 (Shift+Enter)',
@@ -286,6 +308,17 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     quickFindHintNavigate: 'Navigate',
     quickFindHintSelect: 'Jump',
     quickFindHintClose: 'Close',
+    recentFiles: 'Recent',
+    recentClearAll: 'Clear all',
+    recentClearConfirm: 'Clear all?',
+    recentUndo: 'Undo',
+    recentRemoveTitle: 'Remove from recent list',
+    toastRecentMissing: (name) => `File not found: ${name}`,
+    tocTitle: 'Outline',
+    tocExpand: 'Expand outline',
+    tocCollapse: 'Collapse outline',
+    recentSectionShow: 'Show recent files',
+    recentSectionHide: 'Hide recent files',
     findInDocPlaceholder: 'Find in document...',
     findNoMatch: '0 / 0',
     findPrev: 'Previous (Shift+Enter)',

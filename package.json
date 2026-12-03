@@ -1,7 +1,7 @@
 {
   "name": "vela",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "license": "MIT",
   "author": "Vela",
   "description": "Vela — Lightweight Markdown & Table Viewer",
@@ -12,9 +12,11 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/electron-save-as.test.cjs tests/web-save-as.test.ts tests/branding-vela.test.cjs tests/storage-migration.test.ts tests/preview-click-to-edit.test.ts tests/tab-rename.test.ts",
+    "test": "node --test tests/electron-save-as.test.cjs tests/web-save-as.test.ts tests/branding-vela.test.cjs tests/storage-migration.test.ts tests/preview-click-to-edit.test.ts tests/tab-rename.test.ts tests/cli-file-open.test.cjs tests/recent-files.test.ts tests/toc.test.ts tests/recent-file-access.test.cjs tests/bridge-detect.test.ts tests/external-link.test.ts",
     "icons:generate": "node scripts/generate-icons.mjs",
-    "electron:build": "npm run build && electron-builder --win nsis"
+    "electron:build": "npm run build && electron-builder --win nsis",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build"
   },
   "build": {
     "appId": "com.foliomd.viewer",
@@ -25,7 +27,8 @@
     "files": [
       "dist/**/*",
       "electron/**/*",
-      "build/icon.ico"
+      "build/icon.ico",
+      "!node_modules/**/*"
     ],
     "fileAssociations": [
       {
@@ -36,6 +39,18 @@
       },
       {
         "ext": "markdown",
+        "name": "Markdown Document",
+        "icon": "build/icon.ico",
+        "role": "Editor"
+      },
+      {
+        "ext": "mdown",
+        "name": "Markdown Document",
+        "icon": "build/icon.ico",
+        "role": "Editor"
+      },
+      {
+        "ext": "mkd",
         "name": "Markdown Document",
         "icon": "build/icon.ico",
         "role": "Editor"
@@ -62,10 +77,17 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Vela"
-    }
+      "shortcutName": "Vela",
+      "include": "build/installer.nsh"
+    },
+    "compression": "maximum",
+    "electronLanguages": [
+      "zh-TW",
+      "en-US"
+    ]
   },
   "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
     "lucide-react": "^0.468.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
@@ -74,6 +96,7 @@
     "remark-gfm": "^4.0.0"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",

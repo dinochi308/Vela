@@ -5,6 +5,7 @@ import type {
   DesktopFilePayload,
   MarkdownDocument,
   NativeFileHandle,
+  RecentFileEntry,
   WindowWithFilePicker,
 } from '../types/document';
 import {
@@ -21,6 +22,15 @@ import {
   readStorageWithMigration,
   STORAGE_KEYS,
 } from '../utils/storageMigration';
+import {
+  addRecentFile,
+  clearRecentFiles,
+  findRecentFile,
+  parseRecentFiles,
+  RECENT_FILES_STORAGE_KEY,
+  removeRecentFile,
+  serializeRecentFiles,
+} from '../utils/recentFiles';
 import { applyTabRename } from '../utils/tabRename';
 
 const TABS_STORAGE_KEY = STORAGE_KEYS.tabs.key;
@@ -46,6 +56,22 @@ const NEW_TAB_TEMPLATE = `# Untitled Document
 
 function isDesktopApp(): boolean {
   return Boolean((window as WindowWithFilePicker).velaDesktop);
+}
+
+function readRecentStorage(): string | null {
+  try {
+    return window.localStorage.getItem(RECENT_FILES_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeRecentStorage(list: readonly RecentFileEntry[]): void {
+  try {
+    window.localStorage.setItem(RECENT_FILES_STORAGE_KEY, serializeRecentFiles(list));
+  } catch {
+    // Ignore quota errors
+  }
 }
 
 function loadPersistedTabs(): MarkdownDocument[] {
@@ -79,11 +105,19 @@ export function useDocuments(t: Translations) {
   const [activeId, setActiveId] = useState<string>(() => loadPersistedActiveId(documents));
   const [untitledCount, setUntitledCount] = useState<number>(1);
   const [statusToast, setStatusToast] = useState<string | null>(null);
+  const [recentFiles, setRecentFiles] = useState<RecentFileEntry[]>(() =>
+    parseRecentFiles(readRecentStorage())
+  );
 
   // Store FileSystemFileHandles for direct overwrite save (Ctrl+S)
   const fileHandlesRef = useRef<Map<string, NativeFileHandle>>(new Map());
   const toastTimerRef = useRef<number | null>(null);
   const isSavingRef = useRef<boolean>(false);
+  const recentFilesRef = useRef<RecentFileEntry[]>(recentFiles);
+
+  useEffect(() => {
+    recentFilesRef.current = recentFiles;
+  }, [recentFiles]);
 
   const showToast = useCallback((message: string) => {
     setStatusToast(message);
@@ -96,12 +130,19 @@ export function useDocuments(t: Translations) {
     }, 2600);
   }, []);
 
-  // Desktop Electron bridge: open .md files passed via double-click or CLI
-  useEffect(() => {
-    const bridge = (window as WindowWithFilePicker).velaDesktop;
-    if (!bridge) return;
+  const recordRecentOpen = useCallback((filePath: string, name: string) => {
+    const next = addRecentFile(recentFilesRef.current, {
+      filePath,
+      name,
+      lastOpenedAt: Date.now(),
+    });
+    recentFilesRef.current = next;
+    setRecentFiles(next);
+    writeRecentStorage(next);
+  }, []);
 
-    const ingestDesktopPayload = (payload: DesktopFilePayload) => {
+  const ingestDesktopPayload = useCallback(
+    (payload: DesktopFilePayload) => {
       const doc: MarkdownDocument = {
         id: `desktop-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         name: payload.name,
@@ -118,7 +159,17 @@ export function useDocuments(t: Translations) {
         return [...remaining, doc];
       });
       setActiveId(doc.id);
-    };
+      if (payload.filePath) {
+        recordRecentOpen(payload.filePath, payload.name);
+      }
+    },
+    [recordRecentOpen]
+  );
+
+  // Desktop Electron bridge: open .md files passed via double-click or CLI
+  useEffect(() => {
+    const bridge = (window as WindowWithFilePicker).velaDesktop;
+    if (!bridge) return;
 
     void bridge.getInitialFiles().then((list) => {
       if (Array.isArray(list)) {
@@ -128,7 +179,49 @@ export function useDocuments(t: Translations) {
 
     const unsubscribe = bridge.onOpenFile(ingestDesktopPayload);
     return unsubscribe;
+  }, [ingestDesktopPayload]);
+
+  const removeRecentFileEntry = useCallback((filePath: string): RecentFileEntry | null => {
+    const result = removeRecentFile(recentFilesRef.current, filePath);
+    recentFilesRef.current = result.list;
+    setRecentFiles(result.list);
+    writeRecentStorage(result.list);
+    return result.removed;
   }, []);
+
+  const clearRecentFileEntries = useCallback(() => {
+    const emptied = clearRecentFiles();
+    recentFilesRef.current = emptied;
+    setRecentFiles(emptied);
+    writeRecentStorage(emptied);
+  }, []);
+
+  // Re-insert a previously removed entry (undo), keeping its original time.
+  const restoreRecentFile = useCallback((entry: RecentFileEntry) => {
+    const next = addRecentFile(recentFilesRef.current, entry);
+    recentFilesRef.current = next;
+    setRecentFiles(next);
+    writeRecentStorage(next);
+  }, []);
+
+  // Re-open a file from the recent list via the desktop IPC read path.
+  // Returns true when handled (opened, or missing-file toast shown).
+  const openRecentFile = useCallback(
+    async (filePath: string): Promise<boolean> => {
+      const bridge = (window as WindowWithFilePicker).velaDesktop;
+      if (!bridge?.readFileByPath) return false;
+      const payload = await bridge.readFileByPath(filePath);
+      if (!payload) {
+        const entry = findRecentFile(recentFilesRef.current, filePath);
+        removeRecentFileEntry(filePath);
+        showToast(t.toastRecentMissing(entry?.name ?? filePath));
+        return true;
+      }
+      ingestDesktopPayload(payload);
+      return true;
+    },
+    [ingestDesktopPayload, removeRecentFileEntry, showToast, t]
+  );
 
   // Auto-persist tabs & activeId to localStorage
   useEffect(() => {
@@ -376,5 +469,10 @@ export function useDocuments(t: Translations) {
     saveAsActiveDocument,
     resetSamples,
     statusToast,
+    recentFiles,
+    openRecentFile,
+    removeRecentFileEntry,
+    clearRecentFileEntries,
+    restoreRecentFile,
   };
 }
