@@ -21,8 +21,8 @@ export interface UseUpdateCheckerResult {
  * Wraps tauri-plugin-updater's check(). Prompt-only: nothing is ever
  * downloaded, installed or restarted — "available" only feeds the toast and
  * the settings row. Under web/Electron the plugin is absent: startup checks
- * resolve to 'no-update' silently and manual checks report error-free
- * "up to date" without touching any undefined bridge.
+ * are skipped entirely, and a manual check ends in 'error' (shown as
+ * "update check failed" in Settings) without touching any undefined bridge.
  */
 export function useUpdateChecker(): UseUpdateCheckerResult {
   const [status, setStatus] = useState<UpdateCheckStatus>('idle');

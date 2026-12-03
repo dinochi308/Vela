@@ -3,8 +3,12 @@ import assert from 'node:assert/strict';
 
 import {
   countReplaceMatches,
+  countReplaceMatchesInDocument,
+  documentBodyOffset,
   findReplaceMatches,
+  replaceAllInDocument,
   replaceAllMatches,
+  replaceNextInDocument,
   replaceNextMatch,
 } from '../src/utils/replaceText.ts';
 import {
@@ -69,6 +73,81 @@ test('replaceText: replaceNext walks forward and wraps', () => {
   assert.equal(wrapped.matchStart, 1);
   assert.equal(replaceNextMatch('abc', 'q', 'Z', true, 0), null);
   void content;
+});
+
+const FRONTMATTER_DOC = [
+  '---',
+  'name: draft',
+  'title: notes',
+  '---',
+  '',
+  'the name field appears here',
+  'and Name again',
+].join('\r\n');
+
+test('replaceText: documentBodyOffset finds the body after frontmatter', () => {
+  assert.equal(documentBodyOffset('no frontmatter'), 0);
+  const offset = documentBodyOffset(FRONTMATTER_DOC);
+  const body = FRONTMATTER_DOC.slice(offset);
+  // body starts right after the closing '---' (with the blank separator line)
+  assert.ok(body.includes('the name field appears here'));
+  assert.ok(!body.includes('name: draft'));
+});
+
+test('replaceText: replaceAllInDocument skips frontmatter, byte-for-byte', () => {
+  const result = replaceAllInDocument(FRONTMATTER_DOC, 'name', 'label', true);
+  // frontmatter block untouched (including CRLF endings)
+  assert.ok(result.content.startsWith('---\r\nname: draft\r\ntitle: notes\r\n---\r\n'));
+  // body occurrence replaced; 'Name' untouched under case-sensitive matching
+  assert.ok(result.content.includes('the label field appears here'));
+  assert.ok(result.content.includes('and Name again'));
+  assert.equal(result.count, 1);
+  // one-shot: frontmatter region identical to the original bytes
+  assert.equal(
+    result.content.slice(0, documentBodyOffset(FRONTMATTER_DOC)),
+    FRONTMATTER_DOC.slice(0, documentBodyOffset(FRONTMATTER_DOC))
+  );
+});
+
+test('replaceText: replaceAllInDocument with no frontmatter behaves like plain replaceAll', () => {
+  const result = replaceAllInDocument('one two one', 'one', '1', true);
+  assert.deepEqual(result, { content: '1 two 1', count: 2 });
+});
+
+test('replaceText: document replace keeps case toggle semantics', () => {
+  const result = replaceAllInDocument(FRONTMATTER_DOC, 'name', 'label', false);
+  // case-insensitive matches both body occurrences; frontmatter still untouched
+  assert.ok(result.content.startsWith('---\r\nname: draft\r\ntitle: notes\r\n---\r\n'));
+  assert.equal(result.count, 2);
+  assert.ok(result.content.includes('and label again'));
+});
+
+test('replaceText: replaceNextInDocument never wraps into frontmatter', () => {
+  // The only case-sensitive 'name' in the body is on the first body line;
+  // 'name:' keys in frontmatter must never be touched.
+  const first = replaceNextInDocument(FRONTMATTER_DOC, 'name', 'label', true, 0);
+  assert.ok(first);
+  assert.ok(first.matchStart > documentBodyOffset(FRONTMATTER_DOC));
+  assert.ok(first.content.includes('the label field'));
+  // Exhausting the body reports no more matches instead of touching frontmatter.
+  let current = FRONTMATTER_DOC;
+  let guard = 0;
+  let seen = 0;
+  while (guard < 10) {
+    const step = replaceNextInDocument(current, 'name', 'label', true, 0);
+    if (!step) break;
+    current = step.content;
+    seen += 1;
+    guard += 1;
+  }
+  assert.equal(seen, 1);
+  assert.ok(current.startsWith('---\r\nname: draft\r\ntitle: notes\r\n---\r\n'));
+});
+
+test('replaceText: document-level match count excludes frontmatter', () => {
+  assert.equal(countReplaceMatchesInDocument(FRONTMATTER_DOC, 'name', true), 1);
+  assert.equal(countReplaceMatchesInDocument(FRONTMATTER_DOC, 'name', false), 2);
+  assert.equal(countReplaceMatches('---\r\nname: x\r\n---\r\nbody name', 'name', true), 2);
 });
 
 test('pathBreadcrumb: windows, UNC, posix and name-only paths', () => {

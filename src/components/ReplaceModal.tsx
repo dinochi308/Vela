@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import type { StylePreset, Translations } from '../i18n/translations';
 import {
-  countReplaceMatches,
-  replaceAllMatches,
-  replaceNextMatch,
+  countReplaceMatchesInDocument,
+  replaceAllInDocument,
+  replaceNextInDocument,
 } from '../utils/replaceText';
 
 export interface ReplaceModalProps {
@@ -53,7 +53,7 @@ export function ReplaceModal({
         : 'rounded-md';
 
   const matchCount = useMemo(
-    () => countReplaceMatches(content, query.trim(), caseSensitive),
+    () => countReplaceMatchesInDocument(content, query.trim(), caseSensitive),
     [content, query, caseSensitive]
   );
 
@@ -108,7 +108,7 @@ export function ReplaceModal({
   const handleReplaceNext = () => {
     const q = query;
     if (q.length === 0) return;
-    const result = replaceNextMatch(
+    const result = replaceNextInDocument(
       content,
       q,
       replacement,
@@ -127,7 +127,7 @@ export function ReplaceModal({
   const handleReplaceAll = () => {
     const q = query;
     if (q.length === 0) return;
-    const result = replaceAllMatches(content, q, replacement, caseSensitive);
+    const result = replaceAllInDocument(content, q, replacement, caseSensitive);
     if (result.count === 0) {
       showFlash(t.replaceNoMoreMatches);
       return;
