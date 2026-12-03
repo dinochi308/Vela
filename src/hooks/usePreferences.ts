@@ -18,7 +18,7 @@ const LEGACY_THEME_STORAGE_KEY = STORAGE_KEYS.theme.legacyKey;
 const LEGACY_LOCALE_STORAGE_KEY = STORAGE_KEYS.locale.legacyKey;
 const LEGACY_STYLE_STORAGE_KEY = STORAGE_KEYS.style.legacyKey;
 
-export const DEFAULT_STYLE_PRESET: StylePreset = 'swiss';
+export const DEFAULT_STYLE_PRESET: StylePreset = 'studio';
 
 export type ThemeTransitionEvent =
   | {
@@ -40,14 +40,10 @@ type DocumentWithViewTransition = Document & {
 export function normalizeStylePreset(raw: string | null | undefined): StylePreset {
   if (raw === 'precision') return 'studio';
   if (raw === 'nordic') return 'paper';
-  if (
-    raw === 'swiss' ||
-    raw === 'studio' ||
-    raw === 'paper' ||
-    raw === 'mono' ||
-    raw === 'terminal' ||
-    raw === 'christmas'
-  ) {
+  // One-time migration: swiss style was removed in v6, existing preferences
+  // move to studio (same accent family, closest visual match).
+  if (raw === 'swiss') return 'studio';
+  if (raw === 'studio' || raw === 'paper' || raw === 'mono' || raw === 'terminal' || raw === 'christmas') {
     return raw;
   }
   return DEFAULT_STYLE_PRESET;
@@ -72,34 +68,36 @@ function suppressTransitionsForOneFrame(): void {
 }
 
 /* Snow-fall theme switch (Christmas style only). 16 flakes fall over the
-   viewport; the theme flips underneath at t=650ms when the snow covers the
-   screen, the overlay fades at t=1050ms and is removed at t=1300ms. */
+   viewport; the theme cross-fades underneath via a default View Transition at
+   t=1200ms while the snow still covers the screen, the overlay starts fading
+   at t=2400ms and is removed at t=3000ms (total ~3.0s). */
 let snowOverlayActive = false;
 
-function spawnSnowOverlay(next: ThemeMode): void {
+function spawnSnowOverlay(prev: ThemeMode): void {
   const overlay = window.document.createElement('div');
   overlay.className = 'vela-snow-overlay';
 
-  // Colors are inlined per target mode: the overlay survives the theme flip,
-  // so CSS variables would change color mid-animation.
-  const palette =
-    next === 'dark'
-      ? ['#EAF2EB', '#EAF2EB', '#EAF2EB', '#EAF2EB', '#E3B341']
-      : ['#9FB2A4', '#9FB2A4', '#9FB2A4', '#9FB2A4', '#B3282D'];
-
+  // Flakes are pure white in both modes (matches the white ❄ separators).
+  // When the transition starts from light (old frame is a cream background)
+  // a 0.5px warm-gray outline keeps white flakes readable, same rule as the
+  // StatusBar separators.
   for (let i = 0; i < 16; i++) {
     const flake = window.document.createElement('span');
     flake.className = 'vela-snowflake';
     flake.style.left = `${(i / 16) * 100 + Math.random() * 4}vw`;
     flake.style.setProperty('--opacity', (0.65 + Math.random() * 0.35).toFixed(2));
-    flake.style.setProperty('--dur', `${Math.round(650 + Math.random() * 350)}ms`);
-    flake.style.setProperty('--sway', `${Math.round(1400 + Math.random() * 800)}ms`);
-    flake.style.setProperty('--delay', `${Math.round(Math.random() * 120)}ms`);
+    flake.style.setProperty('--dur', `${Math.round(1400 + Math.random() * 600)}ms`);
+    flake.style.setProperty('--sway', `${Math.round(1800 + Math.random() * 800)}ms`);
+    flake.style.setProperty('--delay', `${Math.round(Math.random() * 400)}ms`);
 
     const glyph = window.document.createElement('span');
     glyph.textContent = '❄';
-    glyph.style.color = palette[Math.random() < 0.2 ? 4 : Math.floor(Math.random() * 4)];
-    glyph.style.fontSize = `${Math.round(10 + Math.random() * 10)}px`;
+    glyph.style.color = '#FFFFFF';
+    if (prev === 'light') {
+      glyph.style.webkitTextStroke = '0.5px rgba(74, 68, 56, 0.85)';
+      glyph.style.textShadow = '0 0 0.5px rgba(74, 68, 56, 0.85)';
+    }
+    glyph.style.fontSize = `${Math.round(14 + Math.random() * 16)}px`;
     flake.appendChild(glyph);
     overlay.appendChild(flake);
   }
@@ -108,12 +106,12 @@ function spawnSnowOverlay(next: ThemeMode): void {
 
   window.setTimeout(() => {
     overlay.classList.add('vela-snow-fade');
-  }, 1050);
+  }, 2400);
 
   window.setTimeout(() => {
     overlay.remove();
     snowOverlayActive = false;
-  }, 1300);
+  }, 3000);
 }
 
 function resolveRippleOrigin(event?: ThemeTransitionEvent): { x: number; y: number } {
@@ -265,26 +263,39 @@ export function usePreferences(): {
         return;
       }
 
-      // Christmas style: snow-fall overlay, instant flip underneath (no View
-      // Transition). Requests while an overlay is live are ignored (mutex).
+      // Christmas style: snow-fall overlay, default View Transition cross-fade
+      // underneath (no custom animation). Requests while an overlay is live are
+      // ignored (mutex).
       if (stylePresetRef.current === 'christmas') {
         if (snowOverlayActive) return;
         snowOverlayActive = true;
-        spawnSnowOverlay(next);
+        spawnSnowOverlay(themeRef.current);
         window.setTimeout(() => {
-          root.classList.add('theme-switching');
-          setThemeState(next);
-          if (next === 'dark') {
-            root.classList.add('dark');
-          } else {
-            root.classList.remove('dark');
-          }
-          window.requestAnimationFrame(() => {
-            window.requestAnimationFrame(() => {
-              root.classList.remove('theme-switching');
+          root.classList.add('vela-snow-swap');
+          try {
+            // Default cross-fade (~300ms): the theme flips under the falling
+            // snow without a custom animation.
+            const transition = doc.startViewTransition(() => {
+              flushSync(() => setThemeState(next));
+              if (next === 'dark') {
+                root.classList.add('dark');
+              } else {
+                root.classList.remove('dark');
+              }
             });
-          });
-        }, 650);
+            transition.finished
+              .catch(() => {
+                // Ensure cleanup even when transition aborts
+              })
+              .finally(() => {
+                root.classList.remove('vela-snow-swap');
+              });
+          } catch {
+            root.classList.remove('vela-snow-swap');
+            suppressTransitionsForOneFrame();
+            setThemeState(next);
+          }
+        }, 1200);
         return;
       }
 
@@ -348,7 +359,7 @@ export function usePreferences(): {
                 ],
               },
               {
-                duration: 420,
+                duration: 640,
                 easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
                 pseudoElement: '::view-transition-new(root)',
               }

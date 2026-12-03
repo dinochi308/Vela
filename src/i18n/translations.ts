@@ -1,6 +1,6 @@
 export type Locale = 'zh-TW' | 'en';
 export type ThemeMode = 'dark' | 'light';
-export type StylePreset = 'swiss' | 'studio' | 'paper' | 'mono' | 'terminal' | 'christmas';
+export type StylePreset = 'studio' | 'paper' | 'mono' | 'terminal' | 'christmas';
 
 export interface Translations {
   readonly appName: string;
@@ -34,8 +34,6 @@ export interface Translations {
   readonly settingsTitle: string;
   readonly stylePreset: string;
   readonly styleDefaultBadge: string;
-  readonly styleSwiss: string;
-  readonly styleSwissDesc: string;
   readonly styleStudio: string;
   readonly styleStudioDesc: string;
   readonly stylePaper: string;
@@ -181,8 +179,6 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     settingsTitle: '偏好設定（風格、色彩與語言）',
     stylePreset: '呈現層風格',
     styleDefaultBadge: '預設',
-    styleSwiss: 'Swiss',
-    styleSwissDesc: '俐落格線 · 冰晶青',
     styleStudio: 'Studio',
     styleStudioDesc: '靜謐石墨 · 高對比',
     stylePaper: 'Paper',
@@ -326,8 +322,6 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     settingsTitle: 'Preferences (Style, Theme & Language)',
     stylePreset: 'Interface Style',
     styleDefaultBadge: 'Default',
-    styleSwiss: 'Swiss',
-    styleSwissDesc: 'Crisp grid · Ice Cyan',
     styleStudio: 'Studio',
     styleStudioDesc: 'Calm graphite · High contrast',
     stylePaper: 'Paper',

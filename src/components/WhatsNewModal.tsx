@@ -20,7 +20,6 @@ export interface WhatsNewModalProps {
 export function WhatsNewModal({ version, stylePreset, onClose, t }: WhatsNewModalProps) {
   const [notes, setNotes] = useState<string | null>(null);
   const loadedRef = useRef(false);
-  const isSwiss = stylePreset === 'swiss';
   const isMono = stylePreset === 'mono';
   const isTerminal = stylePreset === 'terminal';
 
@@ -28,9 +27,7 @@ export function WhatsNewModal({ version, stylePreset, onClose, t }: WhatsNewModa
     ? 'rounded-none border-outline'
     : isMono
       ? 'rounded-[2px] border-outline'
-      : isSwiss
-        ? 'rounded-[4px] border-outline'
-        : 'rounded-lg border-outline-variant shadow-2xl';
+      : 'rounded-lg border-outline-variant shadow-2xl';
 
   useEffect(() => {
     if (loadedRef.current) return;

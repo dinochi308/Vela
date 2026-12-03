@@ -38,7 +38,6 @@ export function TabBar({
   onReorderTab,
   t,
 }: TabBarProps) {
-  const isSwiss = stylePreset === 'swiss';
   const isPaper = stylePreset === 'paper';
   const isMono = stylePreset === 'mono';
   const isTerminal = stylePreset === 'terminal';
@@ -321,29 +320,16 @@ export function TabBar({
                 &gt;
               </span>
             )}
-            {isActive && isSwiss && (
-              <span
-                className="w-[6px] h-[6px] rounded-[1px] bg-accent flex-shrink-0"
-                aria-hidden="true"
-              />
-            )}
             {renderTabLabel(doc, isEditing, displayName)}
-            {doc.isDirty &&
-              (isSwiss ? (
-                <span
-                  className="w-1.5 h-1.5 rounded-[1px] bg-accent/80 flex-shrink-0"
-                  title={t.unsavedLabel}
-                  aria-label={t.unsavedLabel}
-                />
-              ) : (
-                <span
-                  className="text-accent font-semibold text-[11px] flex-shrink-0"
-                  title={t.unsavedLabel}
-                  aria-label={t.unsavedLabel}
-                >
-                  *
-                </span>
-              ))}
+            {doc.isDirty && (
+              <span
+                className="text-accent font-semibold text-[11px] flex-shrink-0"
+                title={t.unsavedLabel}
+                aria-label={t.unsavedLabel}
+              >
+                *
+              </span>
+            )}
             {dropIndicatorBefore}
             {dropIndicatorAfter}
             <button

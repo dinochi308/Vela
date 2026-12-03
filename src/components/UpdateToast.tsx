@@ -16,7 +16,6 @@ export interface UpdateToastProps {
  * installs themselves — no download, install or restart happens here.
  */
 export function UpdateToast({ update, stylePreset, onDismiss, t }: UpdateToastProps) {
-  const isSwiss = stylePreset === 'swiss';
   const isMono = stylePreset === 'mono';
   const isTerminal = stylePreset === 'terminal';
 
@@ -24,9 +23,7 @@ export function UpdateToast({ update, stylePreset, onDismiss, t }: UpdateToastPr
     ? 'rounded-none'
     : isMono
       ? 'rounded-[2px]'
-      : isSwiss
-        ? 'rounded-[4px]'
-        : 'rounded-md';
+      : 'rounded-md';
 
   const notesSnippet = update.notes.trim().split('\n').slice(0, 3).join('\n').trim();
 
@@ -36,7 +33,7 @@ export function UpdateToast({ update, stylePreset, onDismiss, t }: UpdateToastPr
       className={`fixed bottom-10 right-4 z-50 w-80 border bg-surface-container shadow-2xl ${
         isTerminal
           ? 'rounded-none border-outline'
-          : isMono || isSwiss
+          : isMono
             ? 'rounded-[3px] border-outline-variant'
             : 'rounded-lg border-outline-variant'
       }`}

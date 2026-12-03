@@ -610,9 +610,7 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
                   ? 'rounded-none'
                   : stylePreset === 'mono'
                     ? 'rounded-[2px]'
-                    : stylePreset === 'swiss'
-                      ? 'rounded-[4px]'
-                      : 'rounded-lg'
+                    : 'rounded-lg'
               }`}
             >
               {stylePreset === 'christmas' ? (
@@ -641,9 +639,7 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
                       ? 'rounded-none'
                       : stylePreset === 'mono'
                         ? 'rounded-[2px]'
-                        : stylePreset === 'swiss'
-                          ? 'rounded-[4px]'
-                          : 'rounded-md'
+                        : 'rounded-md'
                   }`}
                 >
                   <FolderOpen className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -657,9 +653,7 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
                       ? 'rounded-none'
                       : stylePreset === 'mono'
                         ? 'rounded-[2px]'
-                        : stylePreset === 'swiss'
-                          ? 'rounded-[4px]'
-                          : 'rounded-md'
+                        : 'rounded-md'
                   }`}
                 >
                   <span>{t.newBlankTabBtn}</span>
@@ -778,9 +772,7 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
                 ? 'rounded-none'
                 : stylePreset === 'mono'
                   ? 'rounded-[2px]'
-                  : stylePreset === 'swiss'
-                    ? 'rounded-[4px]'
-                    : 'rounded-lg'
+                  : 'rounded-lg'
             }`}
           >
             <Upload className="w-7 h-7 text-accent mx-auto" strokeWidth={1.5} />
