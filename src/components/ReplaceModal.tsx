@@ -40,7 +40,6 @@ export function ReplaceModal({
   const nextFromRef = useRef<number>(0);
   const flashTimerRef = useRef<number | null>(null);
 
-  const isSwiss = stylePreset === 'swiss';
   const isMono = stylePreset === 'mono';
   const isTerminal = stylePreset === 'terminal';
 
@@ -48,9 +47,7 @@ export function ReplaceModal({
     ? 'rounded-none'
     : isMono
       ? 'rounded-[2px]'
-      : isSwiss
-        ? 'rounded-[4px]'
-        : 'rounded-md';
+      : 'rounded-md';
 
   const matchCount = useMemo(
     () => countReplaceMatchesInDocument(content, query.trim(), caseSensitive),
@@ -146,7 +143,7 @@ export function ReplaceModal({
         className={`w-full max-w-md border bg-surface-container overflow-hidden ${
           isTerminal
             ? 'rounded-none border-outline'
-            : isMono || isSwiss
+            : isMono
               ? 'rounded-[3px] border-outline-variant shadow-2xl'
               : 'rounded-lg border-outline-variant shadow-2xl'
         }`}

@@ -38,7 +38,6 @@ export function TabBar({
   onReorderTab,
   t,
 }: TabBarProps) {
-  const isSwiss = stylePreset === 'swiss';
   const isPaper = stylePreset === 'paper';
   const isMono = stylePreset === 'mono';
   const isTerminal = stylePreset === 'terminal';
@@ -314,36 +313,23 @@ export function TabBar({
             }`}
           >
             {isActive && (
-              <span className="absolute left-0 right-0 top-0 h-[2px] bg-accent" />
+              <span className="vela-tab-active-bar absolute left-0 right-0 top-0 h-[2px] bg-accent" />
             )}
             {isActive && isTerminal && (
               <span className="text-accent font-semibold select-none" aria-hidden="true">
                 &gt;
               </span>
             )}
-            {isActive && isSwiss && (
-              <span
-                className="w-[6px] h-[6px] rounded-[1px] bg-accent flex-shrink-0"
-                aria-hidden="true"
-              />
-            )}
             {renderTabLabel(doc, isEditing, displayName)}
-            {doc.isDirty &&
-              (isSwiss ? (
-                <span
-                  className="w-1.5 h-1.5 rounded-[1px] bg-accent/80 flex-shrink-0"
-                  title={t.unsavedLabel}
-                  aria-label={t.unsavedLabel}
-                />
-              ) : (
-                <span
-                  className="text-accent font-semibold text-[11px] flex-shrink-0"
-                  title={t.unsavedLabel}
-                  aria-label={t.unsavedLabel}
-                >
-                  *
-                </span>
-              ))}
+            {doc.isDirty && (
+              <span
+                className="text-accent font-semibold text-[11px] flex-shrink-0"
+                title={t.unsavedLabel}
+                aria-label={t.unsavedLabel}
+              >
+                *
+              </span>
+            )}
             {dropIndicatorBefore}
             {dropIndicatorAfter}
             <button

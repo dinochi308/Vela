@@ -137,7 +137,6 @@ function buildMarkdownComponents(
     readonly onApply: (range: LineRange, nextBlockText: string) => void;
   }
 ): Components {
-  const isSwiss = stylePreset === 'swiss';
   const isStudio = stylePreset === 'studio';
   const isPaper = stylePreset === 'paper';
   const isMono = stylePreset === 'mono';
@@ -147,9 +146,7 @@ function buildMarkdownComponents(
     ? 'rounded-none'
     : isMono
       ? 'rounded-[2px]'
-      : isSwiss
-        ? 'rounded-[4px]'
-        : 'rounded-md';
+      : 'rounded-md';
 
   const nextHeadingId = (children: React.ReactNode): string => {
     headingState.idx += 1;
@@ -344,22 +341,6 @@ function buildMarkdownComponents(
           </blockquote>
         );
       }
-      // Swiss: Square full 1px bordered callout box + Advisory header, zero left accent stripe
-      if (isSwiss) {
-        return (
-          <blockquote
-            {...dataAttrs}
-            className={`my-5 rounded-[4px] bg-surface-container-low border border-outline-variant px-4 py-3 ${editClass}`}
-          >
-            <div className="text-[11px] font-mono uppercase tracking-wider text-accent mb-1 select-none">
-              Advisory
-            </div>
-            <div className="[&>p]:my-1 [&>p]:text-[0.95em] [&>p]:text-on-surface-variant [&>p]:max-w-none">
-              {children}
-            </div>
-          </blockquote>
-        );
-      }
       // Studio: Borderless 2px ice cyan left hairline
       if (isStudio) {
         return (
@@ -468,9 +449,7 @@ function buildMarkdownComponents(
           {...dataAttrs}
           className={`${
             isTaskList
-              ? isSwiss
-                ? 'my-4 space-y-2 rounded-[4px] border border-outline-variant bg-surface-container-low p-3.5 list-none'
-                : 'my-4 space-y-2 list-none pl-0.5'
+              ? 'my-4 space-y-2 list-none pl-0.5'
               : 'my-3.5 pl-5 space-y-1.5 list-disc marker:text-on-surface-muted text-on-surface-variant'
           } ${editClass}`}
         >
@@ -613,9 +592,7 @@ function renderPreparedSegment(
               ? 'rounded-none'
               : options.stylePreset === 'mono'
                 ? 'rounded-[2px]'
-                : options.stylePreset === 'swiss'
-                  ? 'rounded-[4px]'
-                  : 'rounded-md'
+                : 'rounded-md'
           }`}
         >
           {prepared.frontmatter}

@@ -11,6 +11,7 @@ import { TocSidebar } from './components/TocSidebar';
 import { TopBar } from './components/TopBar';
 import { UpdateToast } from './components/UpdateToast';
 import { VelaLogo } from './components/VelaLogo';
+import { ChristmasEmptyArt } from './components/VelaLogoChristmas';
 import { WhatsNewModal } from './components/WhatsNewModal';
 import { useDocuments } from './hooks/useDocuments';
 import { useOutline } from './hooks/useOutline';
@@ -609,12 +610,16 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
                   ? 'rounded-none'
                   : stylePreset === 'mono'
                     ? 'rounded-[2px]'
-                    : stylePreset === 'swiss'
-                      ? 'rounded-[4px]'
-                      : 'rounded-lg'
+                    : 'rounded-lg'
               }`}
             >
-              <VelaLogo className="vela-brand-logo w-12 h-12 mx-auto" title={t.appName} />
+              {stylePreset === 'christmas' ? (
+                <div className="w-12 h-12 mx-auto text-on-surface-muted">
+                  <ChristmasEmptyArt className="w-12 h-12" />
+                </div>
+              ) : (
+                <VelaLogo className="vela-brand-logo w-12 h-12 mx-auto" title={t.appName} />
+              )}
               <div className="space-y-1.5">
                 <h2 className="text-sm font-headline font-semibold text-on-surface">
                   {t.emptyTitle}
@@ -634,9 +639,7 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
                       ? 'rounded-none'
                       : stylePreset === 'mono'
                         ? 'rounded-[2px]'
-                        : stylePreset === 'swiss'
-                          ? 'rounded-[4px]'
-                          : 'rounded-md'
+                        : 'rounded-md'
                   }`}
                 >
                   <FolderOpen className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -650,9 +653,7 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
                       ? 'rounded-none'
                       : stylePreset === 'mono'
                         ? 'rounded-[2px]'
-                        : stylePreset === 'swiss'
-                          ? 'rounded-[4px]'
-                          : 'rounded-md'
+                        : 'rounded-md'
                   }`}
                 >
                   <span>{t.newBlankTabBtn}</span>
@@ -771,9 +772,7 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
                 ? 'rounded-none'
                 : stylePreset === 'mono'
                   ? 'rounded-[2px]'
-                  : stylePreset === 'swiss'
-                    ? 'rounded-[4px]'
-                    : 'rounded-lg'
+                  : 'rounded-lg'
             }`}
           >
             <Upload className="w-7 h-7 text-accent mx-auto" strokeWidth={1.5} />

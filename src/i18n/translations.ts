@@ -1,6 +1,6 @@
 export type Locale = 'zh-TW' | 'en';
 export type ThemeMode = 'dark' | 'light';
-export type StylePreset = 'swiss' | 'studio' | 'paper' | 'mono' | 'terminal' | 'christmas';
+export type StylePreset = 'studio' | 'paper' | 'mono' | 'terminal' | 'christmas';
 
 export interface Translations {
   readonly appName: string;
@@ -34,8 +34,6 @@ export interface Translations {
   readonly settingsTitle: string;
   readonly stylePreset: string;
   readonly styleDefaultBadge: string;
-  readonly styleSwiss: string;
-  readonly styleSwissDesc: string;
   readonly styleStudio: string;
   readonly styleStudioDesc: string;
   readonly stylePaper: string;
@@ -79,6 +77,7 @@ export interface Translations {
   readonly tableDeleteRow: string;
   readonly tableAddCol: string;
   readonly tableDeleteCol: string;
+  readonly tableEditMenu: string;
   readonly tableEditHint: string;
   readonly closeTabPrefix: string;
   readonly renameTabHint: string;
@@ -180,8 +179,6 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     settingsTitle: '偏好設定（風格、色彩與語言）',
     stylePreset: '呈現層風格',
     styleDefaultBadge: '預設',
-    styleSwiss: 'Swiss',
-    styleSwissDesc: '俐落格線 · 冰晶青',
     styleStudio: 'Studio',
     styleStudioDesc: '靜謐石墨 · 高對比',
     stylePaper: 'Paper',
@@ -225,7 +222,8 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     tableDeleteRow: '刪除列',
     tableAddCol: '加入欄',
     tableDeleteCol: '刪除欄',
-    tableEditHint: '雙擊儲存格編輯 · 右鍵增刪欄位 · Enter 確定 · Esc 取消',
+    tableEditMenu: '表格操作',
+    tableEditHint: '雙擊儲存格編輯 · 右鍵增刪列與欄 · Enter 確定 · Esc 取消',
     closeTabPrefix: '關閉',
     renameTabHint: '雙擊重新命名分頁',
     renameTabInputLabel: '編輯分頁顯示名稱',
@@ -324,8 +322,6 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     settingsTitle: 'Preferences (Style, Theme & Language)',
     stylePreset: 'Interface Style',
     styleDefaultBadge: 'Default',
-    styleSwiss: 'Swiss',
-    styleSwissDesc: 'Crisp grid · Ice Cyan',
     styleStudio: 'Studio',
     styleStudioDesc: 'Calm graphite · High contrast',
     stylePaper: 'Paper',
@@ -370,7 +366,8 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     tableDeleteRow: 'Delete row',
     tableAddCol: 'Add column',
     tableDeleteCol: 'Delete column',
-    tableEditHint: 'Double-click a cell to edit · Right-click adds/removes columns · Enter confirms · Esc cancels',
+    tableEditMenu: 'Table actions',
+    tableEditHint: 'Double-click a cell to edit · Right-click adds/removes rows and columns · Enter confirms · Esc cancels',
     closeTabPrefix: 'Close',
     renameTabHint: 'Double-click to rename tab',
     renameTabInputLabel: 'Edit tab display name',

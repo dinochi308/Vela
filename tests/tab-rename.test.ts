@@ -555,7 +555,9 @@ test('clicking close button while editing cancels rename without committing and 
   assert.deepEqual(renamed, []);
   assert.deepEqual(closed, ['doc-1']);
 
-  // Structural guard: all 4 theme close buttons in TabBar.tsx call e.preventDefault() on mouseDown
+  // Structural guard (v5 unified tabs): every close button in TabBar.tsx calls
+  // e.preventDefault() on mouseDown before handleCloseTab — design unified the
+  // per-theme tab branches into one, so exactly one close button exists.
   const tabBarSrc = fs
     .readFileSync(path.resolve('src/components/TabBar.tsx'), 'utf8')
     .replace(/\r\n/g, '\n');
@@ -564,8 +566,8 @@ test('clicking close button while editing cancels rename without committing and 
   );
   assert.equal(
     closeButtonMouseDownMatches?.length,
-    4,
-    'All 4 theme close buttons in TabBar.tsx must preventDefault onMouseDown before handleCloseTab'
+    1,
+    'The unified close button in TabBar.tsx must preventDefault onMouseDown before handleCloseTab'
   );
 });
 

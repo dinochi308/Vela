@@ -16,7 +16,6 @@ export function StatusBar({
   stylePreset,
   t,
 }: StatusBarProps) {
-  const isSwiss = stylePreset === 'swiss';
   const isMono = stylePreset === 'mono';
   const isTerminal = stylePreset === 'terminal';
 
@@ -32,7 +31,7 @@ export function StatusBar({
           <span className="inline-flex items-center gap-1.5 text-on-surface-variant whitespace-nowrap">
             <span
               className={`w-1.5 h-1.5 bg-accent flex-shrink-0 ${
-                isSwiss || isMono ? 'rounded-[1px]' : 'rounded-full'
+                isMono ? 'rounded-[1px]' : 'rounded-full'
               }`}
             />
             Markdown (GFM)
@@ -41,7 +40,7 @@ export function StatusBar({
 
         {activeDocument && (
           <>
-            {!isTerminal && <span className="text-outline-variant">|</span>}
+            {!isTerminal && <span className="vela-status-sep text-outline-variant">|</span>}
             <span
               className={`truncate max-w-[260px] ${
                 isTerminal ? 'text-on-surface' : 'text-on-surface-variant'
@@ -51,7 +50,7 @@ export function StatusBar({
               {activeDocument.isDirty ? (isTerminal ? '* ' : '• ') : ''}
               {activeDocument.filePath || activeDocument.name}
             </span>
-            {!isTerminal && <span className="text-outline-variant">|</span>}
+            {!isTerminal && <span className="vela-status-sep text-outline-variant">|</span>}
             <span className="tabular-nums truncate text-on-surface-muted">
               {isTerminal
                 ? `${stats.lineCount}L, ${stats.wordCount.toLocaleString()}W, ${stats.tableCount}T`
@@ -63,7 +62,7 @@ export function StatusBar({
         {statusToast && (
           <span
             className={`px-2 py-0.5 bg-accent-tint text-accent text-[10px] whitespace-nowrap ${
-              isTerminal ? 'rounded-none border border-accent/40' : isMono ? 'rounded-[2px]' : isSwiss ? 'rounded-[3px]' : 'rounded'
+              isTerminal ? 'rounded-none border border-accent/40' : isMono ? 'rounded-[2px]' : 'rounded'
             }`}
           >
             {statusToast}
@@ -81,7 +80,7 @@ export function StatusBar({
         ) : (
           <>
             <span className="hidden md:inline">{t.dropHint}</span>
-            <span className="hidden sm:inline text-outline-variant">|</span>
+            <span className="vela-status-sep hidden sm:inline text-outline-variant">|</span>
             <span className="hidden sm:inline">UTF-8</span>
             <span className="hidden sm:inline">LF</span>
           </>

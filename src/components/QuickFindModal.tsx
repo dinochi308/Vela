@@ -68,7 +68,6 @@ export function QuickFindModal({
       return next;
     });
   };
-  const isSwiss = stylePreset === 'swiss';
   const isMono = stylePreset === 'mono';
   const isTerminal = stylePreset === 'terminal';
 
@@ -76,17 +75,13 @@ export function QuickFindModal({
     ? 'rounded-none border-outline'
     : isMono
       ? 'rounded-[2px] border-outline'
-      : isSwiss
-        ? 'rounded-[4px] border-outline'
-        : 'rounded-lg border-outline-variant shadow-2xl';
+      : 'rounded-lg border-outline-variant shadow-2xl';
 
   const itemRadiusCls = isTerminal
     ? 'rounded-none'
     : isMono
       ? 'rounded-[2px]'
-      : isSwiss
-        ? 'rounded-[4px]'
-        : 'rounded-md';
+      : 'rounded-md';
 
   const kbdRadiusCls = isTerminal ? 'rounded-none' : isMono ? 'rounded-[2px]' : 'rounded-[3px]';
 

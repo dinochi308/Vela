@@ -210,7 +210,6 @@ export function StyledTable({ children, stylePreset, t, editableCells }: StyledT
   const tableRef = useRef<HTMLTableElement>(null);
   const scrollWrapRef = useRef<HTMLDivElement>(null);
 
-  const isSwiss = stylePreset === 'swiss';
   const isPaper = stylePreset === 'paper';
   const isMono = stylePreset === 'mono';
   const isTerminal = stylePreset === 'terminal';
@@ -376,18 +375,6 @@ export function StyledTable({ children, stylePreset, t, editableCells }: StyledT
         );
       }
 
-      // Swiss: crisp 3px geometric tag + square dot
-      if (isSwiss) {
-        return (
-          <span
-            className={`inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded-[3px] border text-[11px] font-mono font-medium ${badge.bg} ${badge.border} ${badge.text}`}
-          >
-            <span className={`w-[5px] h-[5px] rounded-[1px] ${badge.dot}`} />
-            {rawText.trim()}
-          </span>
-        );
-      }
-
       // Studio & Paper: pill-free quiet text + circular dot
       return (
         <span className="inline-flex items-center gap-1.5 text-[0.94em] text-on-surface-variant">
@@ -411,9 +398,7 @@ export function StyledTable({ children, stylePreset, t, editableCells }: StyledT
                   ? 'rounded-none border-outline'
                   : isMono
                     ? 'rounded-[2px] border-outline-variant'
-                    : isSwiss
-                      ? 'rounded-[4px] border-outline-variant'
-                      : 'rounded-lg border-outline-variant'
+                    : 'rounded-lg border-outline-variant'
               } border bg-surface-container-low`
         }`}
       >
@@ -611,22 +596,18 @@ export function StyledTable({ children, stylePreset, t, editableCells }: StyledT
     );
   }
 
-  // Swiss, Studio, Mono & Terminal
+  // Studio, Mono & Terminal
   const containerRadius = isTerminal
     ? 'rounded-none border-outline'
     : isMono
       ? 'rounded-[2px] border-outline-variant'
-      : isSwiss
-        ? 'rounded-[4px] border-outline-variant'
-        : 'rounded-lg border-outline-variant';
+      : 'rounded-lg border-outline-variant';
 
   const btnRadius = isTerminal
     ? 'rounded-none border border-outline-variant'
     : isMono
       ? 'rounded-[2px]'
-      : isSwiss
-        ? 'rounded-[3px]'
-        : 'rounded';
+      : 'rounded';
 
   return (
     <div
@@ -637,7 +618,7 @@ export function StyledTable({ children, stylePreset, t, editableCells }: StyledT
       {/* Table Utility Toolbar */}
       <div className="flex items-center justify-between gap-3 px-4 py-2 bg-surface-container border-b border-outline-variant">
         <div className="flex items-center gap-2 min-w-0">
-          {!isSwiss && !isTerminal && !isMono && (
+          {!isTerminal && !isMono && (
             <Table2 className="w-3.5 h-3.5 text-on-surface-muted flex-shrink-0" strokeWidth={1.5} />
           )}
           <span className="text-[11px] font-mono text-on-surface-variant whitespace-nowrap">
@@ -646,7 +627,7 @@ export function StyledTable({ children, stylePreset, t, editableCells }: StyledT
           <span className="text-[11px] font-mono text-on-surface-muted tabular-nums whitespace-nowrap">
             {isTerminal
               ? `${bodyRows.length} ROWS x ${headers.length} COLS`
-              : `${bodyRows.length} ${t.rows} ${isSwiss || isMono ? '×' : '·'} ${headers.length} ${t.cols}`}
+              : `${bodyRows.length} ${t.rows} ${isMono ? '×' : '·'} ${headers.length} ${t.cols}`}
           </span>
         </div>
 
@@ -699,7 +680,7 @@ export function StyledTable({ children, stylePreset, t, editableCells }: StyledT
                 className={`${
                   isTerminal
                     ? 'border-b-[3px] border-double border-outline bg-surface-container-low'
-                    : isSwiss || isMono
+                    : isMono
                       ? 'border-b border-outline-variant bg-surface-container-low'
                       : 'border-b border-outline-variant bg-surface-container/60'
                 }`}
@@ -734,7 +715,7 @@ export function StyledTable({ children, stylePreset, t, editableCells }: StyledT
                         editableCells.onCellContextMenu(0, idx, e.clientX, e.clientY);
                       }}
                       className={`${
-                        isSwiss || isTerminal || isMono ? 'py-2.5 px-3.5' : 'py-2.5 px-4'
+                        isTerminal || isMono ? 'py-2.5 px-3.5' : 'py-2.5 px-4'
                       } ${
                         isTerminal
                           ? 'font-mono uppercase tracking-wider text-[0.8em]'
@@ -780,9 +761,7 @@ export function StyledTable({ children, stylePreset, t, editableCells }: StyledT
               {rowsToRender.map((row, rowIdx) => (
                 <tr
                   key={rowIdx}
-                  className={`${
-                    isSwiss && rowIdx % 2 === 1 ? 'bg-surface-container/30' : 'bg-transparent'
-                  } hover:bg-surface-container-high/70 transition-colors`}
+                  className={`bg-transparent hover:bg-surface-container-high/70 transition-colors`}
                 >
                   {row.cells.map((cell, cellIdx) => {
                     const align = row.alignments[cellIdx] ?? headerAligns[cellIdx];
@@ -811,7 +790,7 @@ export function StyledTable({ children, stylePreset, t, editableCells }: StyledT
                           );
                         }}
                         className={`${
-                          isSwiss || isTerminal || isMono ? 'py-2.5 px-3.5' : 'py-2.5 px-4'
+                          isTerminal || isMono ? 'py-2.5 px-3.5' : 'py-2.5 px-4'
                         } text-on-surface-variant ${getAlignClass(align)} ${
                           cellIdx === 0
                             ? 'font-mono text-[0.92em] text-on-surface font-medium'

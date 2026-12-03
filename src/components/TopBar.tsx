@@ -7,6 +7,7 @@ import {
   FilePlus2,
   FolderOpen,
   Globe,
+  Lightbulb,
   Maximize2,
   Minimize2,
   Moon,
@@ -18,6 +19,7 @@ import {
   SaveAll,
   Search,
   Settings,
+  Star,
   Sun,
 } from 'lucide-react';
 import type { ThemeTransitionEvent } from '../hooks/usePreferences';
@@ -25,6 +27,7 @@ import type { Locale, StylePreset, ThemeMode, Translations } from '../i18n/trans
 import type { ViewMode, WidthMode } from '../types/document';
 import type { UpdateCheckStatus } from '../utils/updateCheck';
 import { VelaLogo } from './VelaLogo';
+import { VelaLogoChristmas } from './VelaLogoChristmas';
 import { VELA_GITHUB_URL, openProjectPage } from '../utils/externalUrl';
 
 export interface TopBarProps {
@@ -62,14 +65,12 @@ const STYLE_OPTIONS: ReadonlyArray<{
   readonly bgSwatch: string;
   readonly accentSwatch: string;
   readonly labelKey:
-    | 'styleSwiss'
     | 'styleStudio'
     | 'stylePaper'
     | 'styleMono'
     | 'styleTerminal'
     | 'styleChristmas';
   readonly descKey:
-    | 'styleSwissDesc'
     | 'styleStudioDesc'
     | 'stylePaperDesc'
     | 'styleMonoDesc'
@@ -78,24 +79,17 @@ const STYLE_OPTIONS: ReadonlyArray<{
   readonly isDefault?: boolean;
 }> = [
   {
-    id: 'swiss',
-    bgSwatch: '#0F1115',
-    accentSwatch: '#38BDF8',
-    labelKey: 'styleSwiss',
-    descKey: 'styleSwissDesc',
-    isDefault: true,
-  },
-  {
     id: 'studio',
     bgSwatch: '#111316',
-    accentSwatch: '#EEF2F6',
+    accentSwatch: '#38BDF8',
     labelKey: 'styleStudio',
     descKey: 'styleStudioDesc',
+    isDefault: true,
   },
   {
     id: 'paper',
     bgSwatch: '#FAF9F6',
-    accentSwatch: '#1D4ED8',
+    accentSwatch: '#A0522D',
     labelKey: 'stylePaper',
     descKey: 'stylePaperDesc',
   },
@@ -115,8 +109,8 @@ const STYLE_OPTIONS: ReadonlyArray<{
   },
   {
     id: 'christmas',
-    bgSwatch: '#0D1410',
-    accentSwatch: '#E3B341',
+    bgSwatch: '#B3282D',
+    accentSwatch: '#2F6B3C',
     labelKey: 'styleChristmas',
     descKey: 'styleChristmasDesc',
   },
@@ -124,7 +118,7 @@ const STYLE_OPTIONS: ReadonlyArray<{
 
 /* v5 unified layout baseline (Terminal structure shared by all styles).
    Style branches below are limited to: radius token, color tokens,
-   font/decoration (terminal wordmark & brackets, swiss uppercase),
+   font/decoration (terminal wordmark & brackets),
    and copy styling — no structural divergence. */
 const BAR_CLS =
   'flex-shrink-0 bg-surface-container-low border-b border-outline-variant flex items-center justify-between select-none z-30 h-[42px] px-0';
@@ -165,8 +159,8 @@ export function TopBar({
   const settingsRef = useRef<HTMLDivElement>(null);
 
   // Flags kept for per-style decoration / tokens only (not structure)
-  const isSwiss = stylePreset === 'swiss';
   const isStudio = stylePreset === 'studio';
+  const isPaper = stylePreset === 'paper';
   const isMono = stylePreset === 'mono';
   const isTerminal = stylePreset === 'terminal';
   const isChristmas = stylePreset === 'christmas';
@@ -196,7 +190,7 @@ export function TopBar({
     ? 'rounded-none'
     : isMono
       ? 'rounded-[2px]'
-      : isSwiss || isChristmas
+      : isChristmas
         ? 'rounded-[4px]'
         : 'rounded-md';
 
@@ -204,7 +198,7 @@ export function TopBar({
     ? 'rounded-none'
     : isMono
       ? 'rounded-[2px]'
-      : isSwiss || isChristmas
+      : isChristmas
         ? 'rounded-[4px]'
         : 'rounded-lg shadow-xl';
 
@@ -241,10 +235,17 @@ export function TopBar({
           <span
             className={`inline-flex items-center justify-center p-0.5 border border-outline/40 bg-surface-dim ${radiusCls}`}
           >
-            <VelaLogo
-              className="vela-brand-logo w-[20px] h-[20px] flex-shrink-0"
-              decorative
-            />
+            {isChristmas ? (
+              <VelaLogoChristmas
+                className="vela-brand-logo w-[20px] h-[20px] flex-shrink-0"
+                decorative
+              />
+            ) : (
+              <VelaLogo
+                className="vela-brand-logo w-[20px] h-[20px] flex-shrink-0"
+                decorative
+              />
+            )}
           </span>
           {isTerminal ? (
             <span className="hidden sm:inline-flex items-center whitespace-nowrap text-xs font-mono font-semibold text-accent terminal-glow tracking-wide">
@@ -255,9 +256,7 @@ export function TopBar({
             </span>
           ) : (
             <span
-              className={`hidden sm:inline whitespace-nowrap text-xs font-headline font-semibold text-on-surface ${
-                isSwiss ? 'uppercase tracking-[0.12em]' : 'tracking-wide'
-              }`}
+              className={`hidden sm:inline whitespace-nowrap text-xs font-headline font-semibold text-on-surface tracking-wide`}
             >
               {t.appName}
             </span>
@@ -469,9 +468,13 @@ export function TopBar({
             }`}
           >
             {theme === 'dark' ? (
-              <Sun className="w-3.5 h-3.5" {...iconProps} />
-            ) : (
               <Moon className="w-3.5 h-3.5" {...iconProps} />
+            ) : isChristmas ? (
+              <Star className="w-3.5 h-3.5" {...iconProps} />
+            ) : isPaper ? (
+              <Lightbulb className="w-3.5 h-3.5" {...iconProps} />
+            ) : (
+              <Sun className="w-3.5 h-3.5" {...iconProps} />
             )}
           </button>
         </div>
@@ -569,6 +572,10 @@ export function TopBar({
                 <div className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-on-surface-muted">
                   {theme === 'dark' ? (
                     <Moon className="w-3 h-3" {...iconProps} />
+                  ) : isChristmas ? (
+                    <Star className="w-3 h-3" {...iconProps} />
+                  ) : isPaper ? (
+                    <Lightbulb className="w-3 h-3" {...iconProps} />
                   ) : (
                     <Sun className="w-3 h-3" {...iconProps} />
                   )}
