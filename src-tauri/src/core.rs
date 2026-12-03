@@ -11,8 +11,9 @@ use std::path::{Path, PathBuf};
 /// Read size cap, aligned with electron/fileOps.cjs (10 MB).
 pub const MAX_READ_BYTES: u64 = 10 * 1024 * 1024;
 
-/// Extensions the app may open/write, aligned with electron/fileOps.cjs.
-pub const MARKDOWN_EXTENSIONS: [&str; 4] = ["md", "markdown", "mdx", "txt"];
+/// Extensions the app may open/write, aligned with the 6 entries of
+/// electron/fileOps.cjs isMarkdownPath.
+pub const MARKDOWN_EXTENSIONS: [&str; 6] = ["md", "markdown", "mdown", "mkd", "mdx", "txt"];
 
 /// Payload sent to the renderer. Field names match the Electron
 /// `DesktopFilePayload` interface (camelCase) so the frontend needs no changes.
@@ -93,6 +94,18 @@ pub fn resolve_path(p: &str) -> Option<PathBuf> {
             Some(abs)
         }
     }
+}
+
+/// Renderer-facing display form of a path: strips the Windows canonical
+/// `\\?\` prefix (and the UNC `\\?\UNC\` form) so the recent list and tab
+/// UI show `C:\...`, while internal comparisons keep using
+/// `normalize_key`, which canonicalizes again and stays consistent.
+pub fn display_path(p: &Path) -> String {
+    let s = p.to_string_lossy().to_string();
+    if let Some(rest) = s.strip_prefix(r"\\?\UNC\") {
+        return format!(r"\\{}", rest);
+    }
+    s.strip_prefix(r"\\?\").unwrap_or(&s).to_string()
 }
 
 /// Extract candidate markdown file paths from CLI argv. Flags (leading `-`)
@@ -205,7 +218,7 @@ pub fn read_markdown_payload(path: &Path, max_read_bytes: u64) -> Result<FilePay
         .map(|d| d.as_millis() as i64)
         .unwrap_or(0);
     Ok(FilePayload {
-        file_path: path.to_string_lossy().to_string(),
+        file_path: display_path(path),
         name,
         folder,
         content,
@@ -245,11 +258,22 @@ mod tests {
         assert!(is_markdown_path("a.MARKDOWN"));
         assert!(is_markdown_path("a.Mdx"));
         assert!(is_markdown_path("a.txt"));
+        assert!(is_markdown_path("a.mdown"));
+        assert!(is_markdown_path("a.MKD"));
         assert!(is_markdown_path("\"quoted.MD\""));
         assert!(!is_markdown_path("a.exe"));
         assert!(!is_markdown_path("a.md.exe"));
         assert!(!is_markdown_path("noext"));
         assert!(!is_markdown_path(""));
+    }
+
+    #[test]
+    fn display_path_strips_windows_canonical_prefix() {
+        assert_eq!(display_path(Path::new(r"\\?\C:\docs\a.md")), r"C:\docs\a.md");
+        assert_eq!(display_path(Path::new(r"\\?\UNC\server\share\a.md")), r"\\server\share\a.md");
+        // Plain paths and non-Windows forms pass through unchanged.
+        assert_eq!(display_path(Path::new("C:\\docs\\a.md")), "C:\\docs\\a.md");
+        assert_eq!(display_path(Path::new("/home/u/a.md")), "/home/u/a.md");
     }
 
     #[cfg(windows)]

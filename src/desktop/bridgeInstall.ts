@@ -4,6 +4,8 @@
 // consumer (useDocuments, App) keeps reading window.velaDesktop unchanged.
 import { detectDesktopKind, type DesktopKind } from './detect';
 import { createTauriDesktopBridge } from './tauriBridge';
+import { installExternalLinkHandler } from './externalLinks';
+import { invoke } from '@tauri-apps/api/core';
 import type { VelaDesktopBridge } from '../types/document';
 
 export function installDesktopBridge(
@@ -13,6 +15,11 @@ export function installDesktopBridge(
   const kind = detectDesktopKind(win);
   if (kind === 'tauri' && !win.velaDesktop) {
     win.velaDesktop = createTauriBridge();
+    // Markdown links to external sites open in the system browser (the
+    // Electron shell enforces the same via setWindowOpenHandler).
+    installExternalLinkHandler((url) => {
+      void invoke('open_external', { url }).catch(() => {});
+    });
   }
   return kind;
 }

@@ -11,8 +11,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_opener::OpenerExt;
 use vela_lib::core::{
-    extract_markdown_args, is_markdown_path, read_markdown_payload, resolve_path,
+    display_path, extract_markdown_args, is_markdown_path, read_markdown_payload, resolve_path,
     FilePayload, PendingQueue, SessionWhitelist, MAX_READ_BYTES,
 };
 use vela_lib::recent::{RecentFileService, DEFAULT_MAX_ENTRIES};
@@ -67,7 +68,7 @@ fn forward_files(app: &AppHandle, args: Vec<String>) {
             Err(_) => continue,
         };
         if let Some(resolved) = resolve_path(&p) {
-            payload.file_path = resolved.to_string_lossy().to_string();
+            payload.file_path = display_path(&resolved);
         }
         state
             .whitelist
@@ -202,7 +203,7 @@ fn save_as_markdown_file(
     }
     let resolved = resolve_path(&path_str)
         .unwrap_or_else(|| path.to_path_buf());
-    let file_path = resolved.to_string_lossy().to_string();
+    let file_path = display_path(&resolved);
     state.whitelist.lock().expect("whitelist poisoned").register(&file_path);
     state.recent.lock().expect("recent poisoned").add_path(&file_path, None);
     let name = resolved
@@ -240,6 +241,21 @@ fn list_recent_files(state: State<AppState>) -> Vec<vela_lib::recent::RecentEntr
     state.recent.lock().expect("recent poisoned").list()
 }
 
+/// Open an external http(s) URL in the system browser. Equivalent of the
+/// Electron shell's setWindowOpenHandler -> shell.openExternal. Only
+/// http(s) schemes pass; everything else (file:, javascript:, ...) is
+/// rejected.
+#[tauri::command]
+fn open_external(app: AppHandle, url: String) -> Result<(), String> {
+    let lower = url.to_ascii_lowercase();
+    if !(lower.starts_with("http://") || lower.starts_with("https://")) {
+        return Err("open_external rejected: only http(s) URLs are allowed".to_string());
+    }
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 fn remove_recent_file(path: String, state: State<AppState>) -> bool {
     state.recent.lock().expect("recent poisoned").remove_path(&path)
@@ -251,6 +267,7 @@ fn main() {
             forward_files(app, argv.into_iter().skip(1).collect());
         }))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             let data_dir = app
                 .path()
@@ -278,7 +295,8 @@ fn main() {
             save_markdown_file,
             save_as_markdown_file,
             list_recent_files,
-            remove_recent_file
+            remove_recent_file,
+            open_external
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
