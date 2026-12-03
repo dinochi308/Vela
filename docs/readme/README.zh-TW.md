@@ -3,7 +3,7 @@
 </h1>
 
 <p align="center">
-  <a href="https://github.com/dinochi308/Vela/releases"><img src="https://img.shields.io/badge/version-1.0.0-blue" alt="版本 1.0.0" /></a>
+  <a href="https://github.com/dinochi308/Vela/releases"><img src="https://img.shields.io/badge/version-2.0.0-blue" alt="版本 2.0.0" /></a>
   <img src="https://img.shields.io/badge/license-MIT-green" alt="授權：MIT" />
   <img src="https://img.shields.io/badge/platform-Windows-lightgrey" alt="平台：Windows" />
   <img src="https://img.shields.io/badge/Electron-45-47848F?logo=electron&logoColor=white" alt="Electron 45" />
@@ -80,7 +80,7 @@ npm run electron:build
 
 ## 下載
 
-從 [**v1.0.0 GitHub Release**](https://github.com/dinochi308/Vela/releases/tag/v1.0.0) 下載 `Vela Setup 1.0.0.exe`。
+從 [**v2.0.0 GitHub Release**](https://github.com/dinochi308/Vela/releases/tag/v2.0.0) 下載 `Vela_2.0.0_x64-setup.exe`。
 
 **已知限制：**
 

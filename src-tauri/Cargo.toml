@@ -1,6 +1,6 @@
 [package]
 name = "vela"
-version = "1.0.0"
+version = "2.0.0"
 description = "Vela Markdown viewer/editor (Tauri shell)"
 edition = "2021"
 
