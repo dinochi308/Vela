@@ -10,7 +10,6 @@ import {
   Maximize2,
   Minimize2,
   Moon,
-  MoreHorizontal,
   Palette,
   RefreshCw,
   Replace,
@@ -67,13 +66,15 @@ const STYLE_OPTIONS: ReadonlyArray<{
     | 'styleStudio'
     | 'stylePaper'
     | 'styleMono'
-    | 'styleTerminal';
+    | 'styleTerminal'
+    | 'styleChristmas';
   readonly descKey:
     | 'styleSwissDesc'
     | 'styleStudioDesc'
     | 'stylePaperDesc'
     | 'styleMonoDesc'
-    | 'styleTerminalDesc';
+    | 'styleTerminalDesc'
+    | 'styleChristmasDesc';
   readonly isDefault?: boolean;
 }> = [
   {
@@ -112,7 +113,24 @@ const STYLE_OPTIONS: ReadonlyArray<{
     labelKey: 'styleTerminal',
     descKey: 'styleTerminalDesc',
   },
+  {
+    id: 'christmas',
+    bgSwatch: '#0D1410',
+    accentSwatch: '#E3B341',
+    labelKey: 'styleChristmas',
+    descKey: 'styleChristmasDesc',
+  },
 ];
+
+/* v5 unified layout baseline (Terminal structure shared by all styles).
+   Style branches below are limited to: radius token, color tokens,
+   font/decoration (terminal wordmark & brackets, swiss uppercase),
+   and copy styling — no structural divergence. */
+const BAR_CLS =
+  'flex-shrink-0 bg-surface-container-low border-b border-outline-variant flex items-center justify-between select-none z-30 h-[42px] px-0';
+const SECTION_CLS = 'h-full flex items-center px-2 border-r border-outline-variant flex-shrink-0';
+const RIGHT_SECTION_CLS =
+  'h-full flex items-center px-2 border-l border-outline-variant flex-shrink-0';
 
 export function TopBar({
   viewMode,
@@ -144,31 +162,26 @@ export function TopBar({
   t,
 }: TopBarProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [overflowOpen, setOverflowOpen] = useState(false);
   const settingsRef = useRef<HTMLDivElement>(null);
-  const overflowRef = useRef<HTMLDivElement>(null);
 
+  // Flags kept for per-style decoration / tokens only (not structure)
   const isSwiss = stylePreset === 'swiss';
   const isStudio = stylePreset === 'studio';
-  const isPaper = stylePreset === 'paper';
   const isMono = stylePreset === 'mono';
   const isTerminal = stylePreset === 'terminal';
+  const isChristmas = stylePreset === 'christmas';
 
   useEffect(() => {
-    if (!settingsOpen && !overflowOpen) return;
+    if (!settingsOpen) return;
     const handleClickOutside = (e: MouseEvent) => {
       const target = e.target as Node;
-      if (settingsOpen && settingsRef.current && !settingsRef.current.contains(target)) {
+      if (settingsRef.current && !settingsRef.current.contains(target)) {
         setSettingsOpen(false);
-      }
-      if (overflowOpen && overflowRef.current && !overflowRef.current.contains(target)) {
-        setOverflowOpen(false);
       }
     };
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setSettingsOpen(false);
-        setOverflowOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -177,13 +190,13 @@ export function TopBar({
       document.removeEventListener('mousedown', handleClickOutside);
       window.removeEventListener('keydown', handleEsc);
     };
-  }, [settingsOpen, overflowOpen]);
+  }, [settingsOpen]);
 
   const radiusCls = isTerminal
     ? 'rounded-none'
     : isMono
       ? 'rounded-[2px]'
-      : isSwiss
+      : isSwiss || isChristmas
         ? 'rounded-[4px]'
         : 'rounded-md';
 
@@ -191,9 +204,12 @@ export function TopBar({
     ? 'rounded-none'
     : isMono
       ? 'rounded-[2px]'
-      : isSwiss
+      : isSwiss || isChristmas
         ? 'rounded-[4px]'
         : 'rounded-lg shadow-xl';
+
+  // Studio pill look retained as appearance-only on right-side tools
+  const pillCls = isStudio ? 'border border-outline-variant bg-surface-dim' : '';
 
   const saveQuietCls =
     hasActiveDocument && !isActiveDirty
@@ -202,25 +218,25 @@ export function TopBar({
 
   const iconProps = { strokeWidth: 1.5 };
 
+  const viewModeOptions = [
+    { id: 'preview', label: t.preview, Icon: Eye },
+    { id: 'split', label: t.split, Icon: Columns2 },
+    { id: 'raw', label: t.raw, Icon: FileCode2 },
+  ] as const;
+
+  const compactActionCls = 'w-7 xl:w-auto xl:px-2.5';
+
   return (
-    <header
-      className={`flex-shrink-0 bg-surface-container-low border-b border-outline-variant flex items-center justify-between select-none z-30 ${
-        isSwiss || isTerminal ? 'h-[42px] px-0' : 'h-11 px-3 gap-2'
-      }`}
-    >
-      {/* Left Section: Brand + File Actions + View Mode (+ Font Size) */}
-      <div className={`flex items-center min-w-0 ${isSwiss || isTerminal ? 'h-full' : 'gap-1.5'}`}>
+    <header className={BAR_CLS}>
+      {/* Left Section: Brand + File Actions + View Mode + Font Size */}
+      <div className="flex items-center min-w-0 h-full">
         {/* Brand Anchor — clicking opens the project's GitHub page */}
         <button
           type="button"
           onClick={() => openProjectPage(VELA_GITHUB_URL)}
           title={t.openGithubTitle}
           aria-label={t.openGithubTitle}
-          className={`flex items-center gap-2 flex-shrink-0 border-r border-outline-variant text-left cursor-pointer transition-colors hover:bg-surface-variant focus:outline-none focus-visible:ring-1 focus-visible:ring-accent ${
-            isSwiss || isTerminal
-              ? 'h-full px-3'
-              : 'pr-2 mr-0.5'
-          }`}
+          className="flex items-center gap-2 flex-shrink-0 h-full px-3 border-r border-outline-variant text-left cursor-pointer transition-colors hover:bg-surface-variant focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
         >
           <span
             className={`inline-flex items-center justify-center p-0.5 border border-outline/40 bg-surface-dim ${radiusCls}`}
@@ -249,13 +265,7 @@ export function TopBar({
         </button>
 
         {/* File Actions Group */}
-        <div
-          className={`flex items-center flex-shrink-0 ${
-            isSwiss || isTerminal
-              ? 'h-full px-2 gap-1 border-r border-outline-variant'
-              : 'gap-1'
-          }`}
-        >
+        <div className="flex items-center flex-shrink-0 h-full px-2 gap-1 border-r border-outline-variant">
           {/* Primary CTA: Open .md */}
           <button
             type="button"
@@ -271,9 +281,7 @@ export function TopBar({
           <button
             type="button"
             onClick={onNewTab}
-            className={`h-7 inline-flex items-center justify-center gap-1.5 px-2 whitespace-nowrap ${radiusCls} text-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-variant transition-colors ${
-              isSwiss || isTerminal ? 'w-7 xl:w-auto xl:px-2.5' : ''
-            }`}
+            className={`h-7 inline-flex items-center justify-center gap-1.5 px-2 whitespace-nowrap ${radiusCls} text-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-variant transition-colors ${compactActionCls}`}
             title={t.newTabTitle}
             aria-label={t.newTab}
           >
@@ -286,9 +294,7 @@ export function TopBar({
             type="button"
             onClick={onSaveFile}
             disabled={!hasActiveDocument}
-            className={`h-7 inline-flex items-center justify-center gap-1.5 px-2 whitespace-nowrap ${radiusCls} text-xs text-on-surface-variant disabled:opacity-35 disabled:pointer-events-none transition-colors ${saveQuietCls} ${
-              isSwiss || isTerminal ? 'w-7 xl:w-auto xl:px-2.5' : ''
-            }`}
+            className={`h-7 inline-flex items-center justify-center gap-1.5 px-2 whitespace-nowrap ${radiusCls} text-xs text-on-surface-variant disabled:opacity-35 disabled:pointer-events-none transition-colors ${saveQuietCls} ${compactActionCls}`}
             title={t.saveTitle}
             aria-label={t.save}
           >
@@ -301,9 +307,7 @@ export function TopBar({
             type="button"
             onClick={onOpenReplace}
             disabled={!hasActiveDocument}
-            className={`h-7 inline-flex items-center justify-center gap-1.5 px-2 whitespace-nowrap ${radiusCls} text-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-variant disabled:opacity-35 disabled:pointer-events-none transition-colors ${
-              isSwiss || isTerminal ? 'w-7 xl:w-auto xl:px-2.5' : ''
-            }`}
+            className={`h-7 inline-flex items-center justify-center gap-1.5 px-2 whitespace-nowrap ${radiusCls} text-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-variant disabled:opacity-35 disabled:pointer-events-none transition-colors ${compactActionCls}`}
             title={t.replaceTitle}
             aria-label={t.replaceTitle}
           >
@@ -311,180 +315,79 @@ export function TopBar({
             <span className="hidden xl:inline">{t.replaceTitle}</span>
           </button>
 
-          {/* Save As (in Paper, tucked into overflow menu for calm reading bar) */}
-          {!isPaper && (
-            <button
-              type="button"
-              onClick={onSaveAsFile}
-              disabled={!hasActiveDocument}
-              className={`h-7 inline-flex items-center justify-center gap-1.5 px-2 whitespace-nowrap ${radiusCls} text-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-variant disabled:opacity-35 disabled:pointer-events-none transition-colors ${
-                isSwiss || isTerminal ? 'w-7 xl:w-auto xl:px-2.5' : ''
-              }`}
-              title={t.saveAsTitle}
-              aria-label={t.saveAs}
-            >
-              <SaveAll className="w-3.5 h-3.5 flex-shrink-0" {...iconProps} />
-              <span className="hidden xl:inline">{t.saveAs}</span>
-            </button>
-          )}
+          {/* Save As (unified on the bar for all styles in v5) */}
+          <button
+            type="button"
+            onClick={onSaveAsFile}
+            disabled={!hasActiveDocument}
+            className={`h-7 inline-flex items-center justify-center gap-1.5 px-2 whitespace-nowrap ${radiusCls} text-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-variant disabled:opacity-35 disabled:pointer-events-none transition-colors ${compactActionCls}`}
+            title={t.saveAsTitle}
+            aria-label={t.saveAs}
+          >
+            <SaveAll className="w-3.5 h-3.5 flex-shrink-0" {...iconProps} />
+            <span className="hidden xl:inline">{t.saveAs}</span>
+          </button>
         </div>
 
         {/* View Mode Switcher */}
-        {(isSwiss || isTerminal) && (
-          <div className="h-full px-2 flex items-center gap-0.5 border-r border-outline-variant flex-shrink-0">
-            {(
-              [
-                { id: 'preview', label: t.preview, Icon: Eye },
-                { id: 'split', label: t.split, Icon: Columns2 },
-                { id: 'raw', label: t.raw, Icon: FileCode2 },
-              ] as const
-            ).map(({ id, label, Icon }) => {
-              const active = viewMode === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => onChangeViewMode(id)}
-                  title={label}
-                  aria-label={label}
-                  aria-pressed={active}
-                  className={`relative h-7 inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${radiusCls} text-xs font-medium transition-colors w-7 lg:w-auto lg:px-2.5 ${
-                    active
-                      ? isTerminal
-                        ? 'bg-surface-container-highest text-on-surface border border-outline'
-                        : 'bg-surface-container-highest text-on-surface'
-                      : 'text-on-surface-muted hover:text-on-surface hover:bg-surface-container'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5 flex-shrink-0 lg:hidden" {...iconProps} />
-                  <span className="hidden lg:inline">{label}</span>
-                  {active && (
-                    <span
-                      className={`absolute bottom-0 h-[2px] bg-accent ${
-                        isTerminal ? 'left-0 right-0' : 'left-1 right-1'
-                      }`}
-                    />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        )}
+        <div className={SECTION_CLS}>
+          {viewModeOptions.map(({ id, label, Icon }) => {
+            const active = viewMode === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => onChangeViewMode(id)}
+                title={label}
+                aria-label={label}
+                aria-pressed={active}
+                className={`relative h-7 inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${radiusCls} text-xs font-medium transition-colors w-7 lg:w-auto lg:px-2.5 ${
+                  active
+                    ? isTerminal
+                      ? 'bg-surface-container-highest text-on-surface border border-outline'
+                      : 'bg-surface-container-highest text-on-surface'
+                    : 'text-on-surface-muted hover:text-on-surface hover:bg-surface-container'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5 flex-shrink-0 lg:hidden" {...iconProps} />
+                <span className="hidden lg:inline">{label}</span>
+                {active && (
+                  <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-accent" />
+                )}
+              </button>
+            );
+          })}
+        </div>
 
-        {(isStudio || isMono) && (
-          <>
-            <div className="h-4 w-px bg-outline-variant mx-0.5 hidden sm:block" />
-            <div
-              className={`h-7 flex items-center bg-surface-dim border border-outline-variant ${radiusCls} p-0.5 flex-shrink-0`}
-            >
-              {(
-                [
-                  { id: 'preview', label: t.preview, Icon: Eye },
-                  { id: 'split', label: t.split, Icon: Columns2 },
-                  { id: 'raw', label: t.raw, Icon: FileCode2 },
-                ] as const
-              ).map(({ id, label, Icon }) => {
-                const active = viewMode === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => onChangeViewMode(id)}
-                    title={label}
-                    aria-label={label}
-                    aria-pressed={active}
-                    className={`h-6 inline-flex items-center justify-center gap-1.5 px-2 whitespace-nowrap ${
-                      isMono ? 'rounded-[2px]' : 'rounded-[4px]'
-                    } text-[11px] font-medium transition-colors ${
-                      active
-                        ? 'bg-surface-container-highest text-on-surface'
-                        : 'text-on-surface-muted hover:text-on-surface'
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5 flex-shrink-0" {...iconProps} />
-                    <span className="hidden lg:inline">{label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </>
-        )}
-
-        {isPaper && (
-          <div className="flex items-center gap-1 ml-2 flex-shrink-0">
-            {(
-              [
-                { id: 'preview', label: t.preview },
-                { id: 'split', label: t.split },
-                { id: 'raw', label: t.raw },
-              ] as const
-            ).map(({ id, label }) => {
-              const active = viewMode === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => onChangeViewMode(id)}
-                  aria-pressed={active}
-                  className={`relative h-7 inline-flex items-center px-2 whitespace-nowrap text-xs transition-colors ${
-                    active
-                      ? 'text-on-surface font-medium'
-                      : 'text-on-surface-muted hover:text-on-surface'
-                  }`}
-                >
-                  <span>{label}</span>
-                  {active && (
-                    <span className="absolute left-2 right-2 bottom-0 h-[2px] bg-accent rounded-full" />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Font Size Controls (non-Paper on wide screens; always reachable in Settings) */}
-        {!isPaper && (
-          <div
-            className={`hidden xl:flex items-center flex-shrink-0 font-mono text-[11px] ${
-              isSwiss || isTerminal
-                ? 'h-full px-2 border-r border-outline-variant gap-0.5'
-                : `h-7 ml-1 bg-surface-dim border border-outline-variant ${radiusCls} px-0.5 gap-0.5`
-            }`}
+        {/* Font Size Controls (wide screens; always reachable in Settings) */}
+        <div className="hidden xl:flex h-full items-center px-2 border-r border-outline-variant gap-0.5 flex-shrink-0 font-mono text-[11px]">
+          <button
+            type="button"
+            onClick={onDecreaseFont}
+            className={`h-6 px-1.5 whitespace-nowrap ${radiusCls} text-on-surface-muted hover:text-on-surface hover:bg-surface-variant transition-colors`}
+            title={t.decreaseFont}
           >
-            <button
-              type="button"
-              onClick={onDecreaseFont}
-              className={`h-6 px-1.5 whitespace-nowrap ${radiusCls} text-on-surface-muted hover:text-on-surface hover:bg-surface-variant transition-colors`}
-              title={t.decreaseFont}
-            >
-              A-
-            </button>
-            <span className="text-on-surface-muted tabular-nums px-1 whitespace-nowrap">
-              {fontSize}px
-            </span>
-            <button
-              type="button"
-              onClick={onIncreaseFont}
-              className={`h-6 px-1.5 whitespace-nowrap ${radiusCls} text-on-surface-muted hover:text-on-surface hover:bg-surface-variant transition-colors`}
-              title={t.increaseFont}
-            >
-              A+
-            </button>
-          </div>
-        )}
+            A-
+          </button>
+          <span className="text-on-surface-muted tabular-nums px-1 whitespace-nowrap">
+            {fontSize}px
+          </span>
+          <button
+            type="button"
+            onClick={onIncreaseFont}
+            className={`h-6 px-1.5 whitespace-nowrap ${radiusCls} text-on-surface-muted hover:text-on-surface hover:bg-surface-variant transition-colors`}
+            title={t.increaseFont}
+          >
+            A+
+          </button>
+        </div>
       </div>
 
-      {/* Right Section: Width Toggle (ALL 5 styles), Quick Find, Overflow (Paper), Theme Toggle, Settings */}
-      <div className={`flex items-center flex-shrink-0 ${isSwiss || isTerminal ? 'h-full' : 'gap-1.5'}`}>
-        {/* Width Mode Toggle — Always shown on >= lg across ALL 5 styles in preview mode */}
+      {/* Right Section: Width Toggle, Quick Find, Theme Toggle, Settings */}
+      <div className="flex items-center flex-shrink-0 h-full">
+        {/* Width Mode Toggle — shown on >= lg in preview mode */}
         {viewMode === 'preview' && (
-          <div
-            className={
-              isSwiss || isTerminal
-                ? 'hidden lg:flex h-full items-center px-2 border-l border-outline-variant'
-                : 'hidden lg:flex items-center'
-            }
-          >
+          <div className="hidden lg:flex h-full items-center px-2 border-l border-outline-variant">
             <button
               type="button"
               data-width-toggle="true"
@@ -494,13 +397,9 @@ export function TopBar({
               className={`h-7 inline-flex items-center gap-1.5 px-2 whitespace-nowrap ${radiusCls} border text-[11px] font-mono transition-colors ${
                 widthMode === 'wide'
                   ? 'bg-accent-tint border-accent/50 text-accent'
-                  : isSwiss
-                    ? 'border-transparent text-on-surface-muted hover:text-on-surface hover:bg-surface-container'
-                    : isTerminal
-                      ? 'border-outline-variant text-on-surface-variant hover:text-on-surface hover:border-outline'
-                      : isPaper
-                        ? 'border-transparent text-on-surface-muted hover:text-on-surface hover:bg-surface-variant'
-                        : 'bg-surface-dim border-outline-variant text-on-surface-muted hover:text-on-surface'
+                  : isTerminal
+                    ? 'border-outline-variant text-on-surface-variant hover:text-on-surface hover:border-outline'
+                    : `${pillCls} border-outline-variant text-on-surface-muted hover:text-on-surface hover:bg-surface-container`
               }`}
               title={t.toggleWidthTitle}
             >
@@ -522,141 +421,41 @@ export function TopBar({
         )}
 
         {/* Quick Find (Ctrl+K) */}
-        <div
-          className={
-            isSwiss || isTerminal
-              ? 'h-full flex items-center px-2 border-l border-outline-variant'
-              : 'flex items-center'
-          }
-        >
+        <div className={RIGHT_SECTION_CLS}>
           <button
             type="button"
             onClick={onOpenQuickFind}
-            className={`h-7 inline-flex items-center justify-center gap-2 whitespace-nowrap ${radiusCls} text-xs transition-colors ${
-              isPaper
-                ? 'px-2 text-on-surface-muted hover:text-on-surface hover:bg-surface-variant'
-                : isSwiss || isTerminal
-                  ? 'w-7 md:w-auto md:px-2.5 text-on-surface-muted hover:text-on-surface hover:bg-surface-container'
-                  : 'px-2.5 bg-surface-dim border border-outline-variant text-on-surface-muted hover:text-on-surface hover:border-outline'
+            className={`h-7 inline-flex items-center justify-center gap-2 whitespace-nowrap ${radiusCls} text-xs transition-colors w-7 md:w-auto md:px-2.5 ${
+              isTerminal
+                ? 'text-on-surface-muted hover:text-on-surface hover:bg-surface-container'
+                : `${pillCls} text-on-surface-muted hover:text-on-surface hover:bg-surface-container`
             }`}
             title={t.findTitle}
             aria-label={t.find}
           >
-            {!isTerminal && <Search className="w-3.5 h-3.5 flex-shrink-0" {...iconProps} />}
-            {isTerminal && (
+            {isTerminal ? (
               <>
                 <Search className="w-3.5 h-3.5 flex-shrink-0 md:hidden" {...iconProps} />
                 <span className="hidden md:inline font-mono">/{t.find.replace(/\.\.\.$/, '')}</span>
               </>
+            ) : (
+              <>
+                <Search className="w-3.5 h-3.5 flex-shrink-0" {...iconProps} />
+                <span className="hidden md:inline">{t.find}</span>
+              </>
             )}
-            {!isTerminal && <span className="hidden md:inline">{t.find}</span>}
-            {!isPaper && (
-              <kbd
-                className={`hidden lg:inline text-[10px] font-mono px-1.5 py-0.5 ${
-                  isTerminal ? 'rounded-none border border-outline-variant' : isMono ? 'rounded-[2px]' : 'rounded-[3px]'
-                } bg-surface-container-highest text-on-surface-muted`}
-              >
-                {isTerminal ? '^K' : 'Ctrl K'}
-              </kbd>
-            )}
+            <kbd
+              className={`hidden lg:inline text-[10px] font-mono px-1.5 py-0.5 ${
+                isTerminal ? 'rounded-none border border-outline-variant' : isMono ? 'rounded-[2px]' : 'rounded-[3px]'
+              } bg-surface-container-highest text-on-surface-muted`}
+            >
+              {isTerminal ? '^K' : 'Ctrl K'}
+            </kbd>
           </button>
         </div>
 
-        {/* Paper: Overflow Menu (⋯) for Save As, Font Size, Width (< lg fallback) */}
-        {isPaper && (
-          <div className="relative" ref={overflowRef}>
-            <button
-              type="button"
-              onClick={() => setOverflowOpen((prev) => !prev)}
-              title={t.moreActions}
-              aria-label={t.moreActions}
-              aria-expanded={overflowOpen}
-              className={`h-7 w-7 inline-flex items-center justify-center rounded-md transition-colors ${
-                overflowOpen
-                  ? 'bg-surface-container-highest text-on-surface'
-                  : 'text-on-surface-muted hover:text-on-surface hover:bg-surface-variant'
-              }`}
-            >
-              <MoreHorizontal className="w-4 h-4" {...iconProps} />
-            </button>
-
-            {overflowOpen && (
-              <div className="absolute right-0 mt-1.5 w-56 rounded-lg border border-outline-variant bg-surface-container shadow-lg p-2.5 space-y-2.5 z-50">
-                <button
-                  type="button"
-                  disabled={!hasActiveDocument}
-                  onClick={() => {
-                    onSaveAsFile();
-                    setOverflowOpen(false);
-                  }}
-                  className="w-full h-7 flex items-center gap-2 px-2 rounded text-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-variant disabled:opacity-40 disabled:pointer-events-none transition-colors"
-                >
-                  <SaveAll className="w-3.5 h-3.5" {...iconProps} />
-                  <span>{t.saveAs}</span>
-                </button>
-
-                <div className="pt-2 border-t border-outline-variant/80 flex items-center justify-between px-1">
-                  <span className="text-[11px] font-mono text-on-surface-muted">
-                    {t.fontSizeLabel}
-                  </span>
-                  <div className="flex items-center gap-1 font-mono text-[11px]">
-                    <button
-                      type="button"
-                      onClick={onDecreaseFont}
-                      className="h-6 px-1.5 rounded bg-surface-dim border border-outline-variant text-on-surface-variant hover:text-on-surface"
-                    >
-                      A-
-                    </button>
-                    <span className="tabular-nums text-on-surface-muted w-10 text-center">
-                      {fontSize}px
-                    </span>
-                    <button
-                      type="button"
-                      onClick={onIncreaseFont}
-                      className="h-6 px-1.5 rounded bg-surface-dim border border-outline-variant text-on-surface-variant hover:text-on-surface"
-                    >
-                      A+
-                    </button>
-                  </div>
-                </div>
-
-                {viewMode === 'preview' && (
-                  <div className="pt-2 border-t border-outline-variant/80">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onChangeWidthMode(widthMode === 'standard' ? 'wide' : 'standard');
-                        setOverflowOpen(false);
-                      }}
-                      className="w-full h-7 flex items-center justify-between px-2 rounded text-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-variant transition-colors"
-                    >
-                      <span className="inline-flex items-center gap-2">
-                        {widthMode === 'wide' ? (
-                          <Minimize2 className="w-3.5 h-3.5" {...iconProps} />
-                        ) : (
-                          <Maximize2 className="w-3.5 h-3.5" {...iconProps} />
-                        )}
-                        <span>{widthMode === 'wide' ? t.wideWidth : t.standardWidth}</span>
-                      </span>
-                      <span className="text-[10px] font-mono text-on-surface-muted">
-                        {widthMode === 'wide' ? '100%' : '680px'}
-                      </span>
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Quick Dark / Light Theme Toggle (Circular Ripple Origin) */}
-        <div
-          className={
-            isSwiss || isTerminal
-              ? 'h-full flex items-center px-2 border-l border-outline-variant'
-              : 'flex items-center'
-          }
-        >
+        {/* Quick Dark / Light Theme Toggle */}
+        <div className={RIGHT_SECTION_CLS}>
           <button
             type="button"
             data-theme-toggle="true"
@@ -664,11 +463,9 @@ export function TopBar({
             title={t.toggleThemeTitle}
             aria-label={t.toggleThemeTitle}
             className={`h-7 w-7 inline-flex items-center justify-center whitespace-nowrap ${radiusCls} transition-colors ${
-              isPaper
-                ? 'text-on-surface-muted hover:text-on-surface hover:bg-surface-variant'
-                : isSwiss || isTerminal
-                  ? 'text-on-surface-muted hover:text-on-surface hover:bg-surface-container'
-                  : 'bg-surface-dim border border-outline-variant text-on-surface-muted hover:text-on-surface hover:bg-surface-variant'
+              isTerminal
+                ? 'text-on-surface-muted hover:text-on-surface hover:bg-surface-container'
+                : `${pillCls} text-on-surface-muted hover:text-on-surface hover:bg-surface-container`
             }`}
           >
             {theme === 'dark' ? (
@@ -679,13 +476,9 @@ export function TopBar({
           </button>
         </div>
 
-        {/* Settings Popover (5 Styles + Dark/Light + Width + Font Size + Language) */}
+        {/* Settings Popover (6 Styles + Dark/Light + Width + Font Size + Language) */}
         <div
-          className={`relative ${
-            isSwiss || isTerminal
-              ? 'h-full flex items-center px-2 border-l border-outline-variant'
-              : 'flex items-center'
-          }`}
+          className={`relative ${RIGHT_SECTION_CLS}`}
           ref={settingsRef}
         >
           <button
@@ -695,35 +488,25 @@ export function TopBar({
             title={t.settingsTitle}
             aria-expanded={settingsOpen}
             aria-label={t.settings}
-            className={`h-7 inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${radiusCls} text-xs transition-colors ${
-              isSwiss || isTerminal
-                ? `w-7 lg:w-auto lg:px-2.5 ${
-                    settingsOpen
-                      ? 'bg-surface-container-highest text-on-surface'
-                      : 'text-on-surface-muted hover:text-on-surface hover:bg-surface-container'
-                  }`
-                : isPaper
-                  ? `w-7 ${
-                      settingsOpen
-                        ? 'bg-surface-container-highest text-on-surface'
-                        : 'text-on-surface-muted hover:text-on-surface hover:bg-surface-variant'
-                    }`
-                  : `px-2 border ${
-                      settingsOpen
-                        ? 'bg-surface-container-highest border-accent/60 text-on-surface'
-                        : 'bg-surface-dim border-outline-variant text-on-surface-muted hover:text-on-surface hover:bg-surface-variant'
-                    }`
+            className={`h-7 inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${radiusCls} text-xs transition-colors w-7 lg:w-auto lg:px-2.5 ${
+              settingsOpen
+                ? isStudio
+                  ? 'bg-surface-container-highest border border-outline-variant text-on-surface'
+                  : 'bg-surface-container-highest text-on-surface'
+                : isTerminal
+                  ? 'text-on-surface-muted hover:text-on-surface hover:bg-surface-container'
+                  : `${pillCls} text-on-surface-muted hover:text-on-surface hover:bg-surface-container`
             }`}
           >
             <Settings className="w-3.5 h-3.5 flex-shrink-0" {...iconProps} />
-            {!isPaper && <span className="hidden lg:inline">{t.settings}</span>}
+            <span className="hidden lg:inline">{t.settings}</span>
           </button>
 
           {settingsOpen && (
             <div
               className={`absolute right-0 top-full mt-1.5 w-72 max-h-[calc(100dvh-56px)] overflow-y-auto border border-outline bg-surface-container p-3 space-y-3 z-50 ${popoverRadiusCls}`}
             >
-              {/* 5 Interface Style Presets (No A/B/C codes) */}
+              {/* Interface Style Presets (No A/B/C codes) */}
               <div className="space-y-1.5">
                 <div className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-on-surface-muted">
                   <Palette className="w-3 h-3" {...iconProps} />
@@ -781,7 +564,7 @@ export function TopBar({
                 </div>
               </div>
 
-              {/* Appearance Mode (Dark / Light with Circular Ripple) */}
+              {/* Appearance Mode (Dark / Light) */}
               <div className="space-y-1.5 pt-2.5 border-t border-outline-variant">
                 <div className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-on-surface-muted">
                   {theme === 'dark' ? (
@@ -819,7 +602,7 @@ export function TopBar({
                 </div>
               </div>
 
-              {/* Page Width Mode (always reachable on < lg across all 5 styles) */}
+              {/* Page Width Mode (always reachable on < lg across all styles) */}
               {viewMode === 'preview' && (
                 <div className="space-y-1.5 pt-2.5 border-t border-outline-variant">
                   <div className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-on-surface-muted">

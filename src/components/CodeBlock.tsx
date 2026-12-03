@@ -23,7 +23,6 @@ export function CodeBlock({ className, children, stylePreset = 'swiss', t }: Cod
   const [copied, setCopied] = useState(false);
 
   const isSwiss = stylePreset === 'swiss';
-  const isPaper = stylePreset === 'paper';
   const isMono = stylePreset === 'mono';
   const isTerminal = stylePreset === 'terminal';
 
@@ -61,9 +60,7 @@ export function CodeBlock({ className, children, stylePreset = 'swiss', t }: Cod
     <div
       className={`my-6 border ${
         isTerminal ? 'border-outline' : 'border-outline-variant'
-      } bg-surface-container-low overflow-hidden ${containerRadius} ${
-        isPaper ? 'paper-breakout nordic-breakout' : ''
-      }`}
+      } bg-surface-container-low overflow-hidden ${containerRadius}`}
     >
       <div className="flex items-center justify-between px-4 py-2 bg-surface-container border-b border-outline-variant">
         <div className="flex items-center gap-2 text-xs font-mono text-on-surface-muted">

@@ -39,7 +39,6 @@ export function TabBar({
   t,
 }: TabBarProps) {
   const isSwiss = stylePreset === 'swiss';
-  const isStudio = stylePreset === 'studio';
   const isPaper = stylePreset === 'paper';
   const isMono = stylePreset === 'mono';
   const isTerminal = stylePreset === 'terminal';
@@ -278,22 +277,14 @@ export function TabBar({
 
   return (
     <div
-      className={`h-[34px] flex-shrink-0 border-b border-outline-variant flex items-end overflow-x-auto overflow-y-visible no-scrollbar select-none ${
-        isSwiss || isTerminal
-          ? 'bg-surface-dim px-0 gap-0'
-          : isPaper
-            ? 'bg-surface px-4 gap-4'
-            : 'bg-surface-dim px-2 gap-0'
-      }`}
+      className="h-[34px] flex-shrink-0 bg-surface-dim border-b border-outline-variant flex items-end overflow-x-auto overflow-y-visible no-scrollbar select-none px-0 gap-0"
       role="tablist"
       aria-label="Open Markdown files"
     >
-      {documents.map((doc, idx) => {
+      {documents.map((doc) => {
         const isActive = doc.id === activeId;
         const isEditing = doc.id === editingTabId;
         const displayName = getTabDisplayName(doc);
-        const nextDoc = documents[idx + 1];
-        const isNextActive = nextDoc?.id === activeId;
         const tabInteractionProps = getTabInteractionProps(doc, isEditing);
         const dropIndicatorBefore =
           dropTarget?.id === doc.id && dropTarget.side === 'before' ? (
@@ -310,27 +301,41 @@ export function TabBar({
             />
           ) : null;
 
-        if (isTerminal) {
-          return (
-            <div
-              key={doc.id}
-              {...tabInteractionProps}
-              className={`group relative flex items-center gap-1.5 h-[34px] px-3 border-r border-outline-variant text-xs font-mono cursor-pointer transition-colors flex-shrink-0 max-w-[240px] ${
-                isActive
-                  ? '-mb-px h-[35px] bg-surface text-on-surface font-medium'
-                  : 'bg-surface-dim text-on-surface-muted hover:bg-surface-container-low hover:text-on-surface'
-              }`}
-            >
-              {isActive && (
-                <span className="absolute left-0 right-0 top-0 h-[2px] bg-accent" />
-              )}
-              {isActive && (
-                <span className="text-accent font-semibold select-none" aria-hidden="true">
-                  &gt;
-                </span>
-              )}
-              {renderTabLabel(doc, isEditing, displayName)}
-              {doc.isDirty && (
+        // v5 unified tab: full-height 34px, border-r divider, active = bg-surface
+        // 35px + top 2px accent rule. Only decoration varies by style.
+        return (
+          <div
+            key={doc.id}
+            {...tabInteractionProps}
+            className={`group relative flex items-center gap-1.5 h-[34px] px-3 border-r border-outline-variant text-xs font-mono cursor-pointer transition-colors flex-shrink-0 max-w-[240px] ${
+              isActive
+                ? '-mb-px h-[35px] bg-surface text-on-surface font-medium'
+                : 'bg-surface-dim text-on-surface-muted hover:bg-surface-container-low hover:text-on-surface'
+            }`}
+          >
+            {isActive && (
+              <span className="absolute left-0 right-0 top-0 h-[2px] bg-accent" />
+            )}
+            {isActive && isTerminal && (
+              <span className="text-accent font-semibold select-none" aria-hidden="true">
+                &gt;
+              </span>
+            )}
+            {isActive && isSwiss && (
+              <span
+                className="w-[6px] h-[6px] rounded-[1px] bg-accent flex-shrink-0"
+                aria-hidden="true"
+              />
+            )}
+            {renderTabLabel(doc, isEditing, displayName)}
+            {doc.isDirty &&
+              (isSwiss ? (
+                <span
+                  className="w-1.5 h-1.5 rounded-[1px] bg-accent/80 flex-shrink-0"
+                  title={t.unsavedLabel}
+                  aria-label={t.unsavedLabel}
+                />
+              ) : (
                 <span
                   className="text-accent font-semibold text-[11px] flex-shrink-0"
                   title={t.unsavedLabel}
@@ -338,190 +343,41 @@ export function TabBar({
                 >
                   *
                 </span>
-              )}
-              {dropIndicatorBefore}
-              {dropIndicatorAfter}
-              <button
-                type="button"
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                }}
-                onDoubleClick={(e) => e.stopPropagation()}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleCloseTab(doc.id);
-                }}
-                aria-label={`${t.closeTabPrefix} ${displayName}`}
-                className={`px-0.5 text-[11px] font-mono hover:text-on-surface transition-opacity ${
-                  isActive
-                    ? 'opacity-80 hover:opacity-100 text-on-surface-muted'
-                    : 'opacity-0 group-hover:opacity-80 hover:!opacity-100 text-on-surface-muted'
-                }`}
-              >
-                [x]
-              </button>
-            </div>
-          );
-        }
-
-        if (isSwiss) {
-          return (
-            <div
-              key={doc.id}
-              {...tabInteractionProps}
-              className={`group relative flex items-center gap-2 h-[34px] px-3 border-r border-outline-variant text-xs font-mono cursor-pointer transition-colors flex-shrink-0 max-w-[220px] ${
-                isActive
-                  ? '-mb-px h-[35px] bg-surface text-on-surface font-medium'
-                  : 'bg-surface-dim text-on-surface-muted hover:bg-surface-container-low hover:text-on-surface'
-              }`}
+              ))}
+            {dropIndicatorBefore}
+            {dropIndicatorAfter}
+            <button
+              type="button"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+              }}
+              onDoubleClick={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleCloseTab(doc.id);
+              }}
+              aria-label={`${t.closeTabPrefix} ${displayName}`}
+              className={
+                isTerminal
+                  ? `px-0.5 text-[11px] font-mono hover:text-on-surface transition-opacity ${
+                      isActive
+                        ? 'opacity-80 hover:opacity-100 text-on-surface-muted'
+                        : 'opacity-0 group-hover:opacity-80 hover:!opacity-100 text-on-surface-muted'
+                    }`
+                  : `p-0.5 rounded-[3px] hover:bg-surface-container-highest transition-opacity ${
+                      isActive
+                        ? 'opacity-75 hover:opacity-100 text-on-surface-muted'
+                        : 'opacity-0 group-hover:opacity-75 hover:!opacity-100 text-on-surface-muted'
+                    }`
+              }
             >
-              {isActive && (
-                <span
-                  className="w-[6px] h-[6px] rounded-[1px] bg-accent flex-shrink-0"
-                  aria-hidden="true"
-                />
-              )}
-              {renderTabLabel(doc, isEditing, displayName)}
-              {doc.isDirty && (
-                <span
-                  className="w-1.5 h-1.5 rounded-[1px] bg-accent/80 flex-shrink-0"
-                  title={t.unsavedLabel}
-                  aria-label={t.unsavedLabel}
-                />
-              )}
-              {dropIndicatorBefore}
-              {dropIndicatorAfter}
-              <button
-                type="button"
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                }}
-                onDoubleClick={(e) => e.stopPropagation()}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleCloseTab(doc.id);
-                }}
-                aria-label={`${t.closeTabPrefix} ${displayName}`}
-                className={`p-0.5 rounded-[3px] hover:bg-surface-container-highest transition-opacity ${
-                  isActive
-                    ? 'opacity-75 hover:opacity-100 text-on-surface-muted'
-                    : 'opacity-0 group-hover:opacity-75 hover:!opacity-100 text-on-surface-muted'
-                }`}
-              >
+              {isTerminal ? (
+                '[x]'
+              ) : (
                 <X className="w-3 h-3" strokeWidth={1.5} />
-              </button>
-            </div>
-          );
-        }
-
-        if (isPaper) {
-          return (
-            <div
-              key={doc.id}
-              {...tabInteractionProps}
-              className={`group relative flex items-center gap-1.5 h-[34px] px-0.5 text-xs font-mono cursor-pointer transition-colors flex-shrink-0 max-w-[220px] ${
-                isActive
-                  ? 'text-on-surface font-medium'
-                  : 'text-on-surface-muted hover:text-on-surface'
-              }`}
-            >
-              {isActive && (
-                <span className="absolute left-0 right-0 -bottom-px h-[2px] bg-accent" />
               )}
-              {renderTabLabel(doc, isEditing, displayName)}
-              {doc.isDirty && (
-                <span
-                  className="w-1.5 h-1.5 rounded-full bg-accent flex-shrink-0"
-                  title={t.unsavedLabel}
-                  aria-label={t.unsavedLabel}
-                />
-              )}
-              {dropIndicatorBefore}
-              {dropIndicatorAfter}
-              <button
-                type="button"
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                }}
-                onDoubleClick={(e) => e.stopPropagation()}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleCloseTab(doc.id);
-                }}
-                aria-label={`${t.closeTabPrefix} ${displayName}`}
-                className={`p-0.5 rounded hover:bg-surface-container-high transition-opacity ${
-                  isActive
-                    ? 'opacity-75 hover:opacity-100 text-on-surface-muted'
-                    : 'opacity-0 group-hover:opacity-75 hover:!opacity-100 text-on-surface-muted'
-                }`}
-              >
-                <X className="w-3 h-3" strokeWidth={1.5} />
-              </button>
-            </div>
-          );
-        }
-
-        // Studio & Mono: Seamless -mb-px active tab + top rule + short divider between inactive tabs
-        const tabRadiusCls = isMono ? 'rounded-t-[2px]' : 'rounded-t-[6px]';
-        const topRuleCls = isMono ? 'h-[2px] rounded-t-[2px]' : 'h-[1.5px] rounded-t-[6px]';
-
-        return (
-          <div key={doc.id} className="flex items-end flex-shrink-0">
-            <div
-              {...tabInteractionProps}
-              className={`group relative flex items-center gap-2 px-3 text-xs font-mono cursor-pointer transition-colors flex-shrink-0 max-w-[220px] ${
-                isActive
-                  ? `-mb-px h-[31px] bg-surface border-t border-x border-outline-variant ${tabRadiusCls} text-on-surface font-medium z-10`
-                  : `h-[30px] bg-transparent border-t border-x border-transparent text-on-surface-muted hover:bg-surface-container-low/70 hover:text-on-surface ${tabRadiusCls}`
-              }`}
-            >
-              {isActive && (
-                <span className={`absolute left-0 right-0 -top-px bg-accent ${topRuleCls}`} />
-              )}
-              {renderTabLabel(doc, isEditing, displayName)}
-              {doc.isDirty && (
-                <span
-                  className={`w-1.5 h-1.5 bg-accent flex-shrink-0 ${
-                    isMono ? 'rounded-[1px]' : 'rounded-full'
-                  }`}
-                  title={t.unsavedLabel}
-                  aria-label={t.unsavedLabel}
-                />
-              )}
-              {dropIndicatorBefore}
-              {dropIndicatorAfter}
-              <button
-                type="button"
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                }}
-                onDoubleClick={(e) => e.stopPropagation()}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleCloseTab(doc.id);
-                }}
-                aria-label={`${t.closeTabPrefix} ${displayName}`}
-                className={`p-0.5 ${
-                  isMono ? 'rounded-[2px]' : 'rounded'
-                } hover:bg-surface-container-highest transition-opacity ${
-                  isActive
-                    ? 'opacity-75 hover:opacity-100 text-on-surface-muted'
-                    : 'opacity-0 group-hover:opacity-75 hover:!opacity-100 text-on-surface-muted'
-                }`}
-              >
-                <X className="w-3 h-3" strokeWidth={1.5} />
-              </button>
-            </div>
-            {(isStudio || isMono) && !isActive && !isNextActive && idx < documents.length - 1 && (
-              <span
-                className="h-3.5 w-px bg-outline-variant self-center mb-0.5 flex-shrink-0"
-                aria-hidden="true"
-              />
-            )}
+            </button>
           </div>
         );
       })}
@@ -531,13 +387,7 @@ export function TabBar({
         onClick={onNewTab}
         title={t.newTabTitle}
         aria-label={t.newTab}
-        className={`flex items-center justify-center text-on-surface-muted hover:text-on-surface transition-colors flex-shrink-0 ${
-          isSwiss || isTerminal
-            ? 'h-[34px] w-[34px] border-r border-outline-variant hover:bg-surface-container-low'
-            : isPaper
-              ? 'h-6 w-6 mb-1 rounded hover:bg-surface-container-high'
-              : `h-6 w-6 mb-1 ml-1 ${isMono ? 'rounded-[2px]' : 'rounded'} hover:bg-surface-container`
-        }`}
+        className="flex items-center justify-center h-[34px] w-[34px] border-r border-outline-variant text-on-surface-muted hover:text-on-surface hover:bg-surface-container-low transition-colors flex-shrink-0"
       >
         <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
       </button>

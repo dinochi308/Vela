@@ -405,7 +405,7 @@ export function StyledTable({ children, stylePreset, t, editableCells }: StyledT
       <div
         className={`my-6 overflow-x-auto ${
           isPaper
-            ? 'paper-breakout nordic-breakout border-y-[1.5px] border-on-surface/80'
+            ? 'border-y-[1.5px] border-on-surface/80'
             : `${
                 isTerminal
                   ? 'rounded-none border-outline'
@@ -424,10 +424,10 @@ export function StyledTable({ children, stylePreset, t, editableCells }: StyledT
     );
   }
 
-  // Paper: Booktabs editorial three-line table + 920px breakout in standard width
+  // Paper: Booktabs editorial three-line table (v5: no breakout, scrolls in column)
   if (isPaper) {
     return (
-      <div className="my-8 paper-breakout nordic-breakout">
+      <div className="my-8">
         <div className="flex items-center justify-between gap-3 pb-2 text-[11px] font-mono text-on-surface-muted">
           <div className="flex items-center gap-2 min-w-0">
             <span>

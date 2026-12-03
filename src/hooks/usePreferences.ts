@@ -45,7 +45,8 @@ export function normalizeStylePreset(raw: string | null | undefined): StylePrese
     raw === 'studio' ||
     raw === 'paper' ||
     raw === 'mono' ||
-    raw === 'terminal'
+    raw === 'terminal' ||
+    raw === 'christmas'
   ) {
     return raw;
   }
@@ -68,6 +69,51 @@ function suppressTransitionsForOneFrame(): void {
       root.classList.remove('theme-switching');
     });
   });
+}
+
+/* Snow-fall theme switch (Christmas style only). 16 flakes fall over the
+   viewport; the theme flips underneath at t=650ms when the snow covers the
+   screen, the overlay fades at t=1050ms and is removed at t=1300ms. */
+let snowOverlayActive = false;
+
+function spawnSnowOverlay(next: ThemeMode): void {
+  const overlay = window.document.createElement('div');
+  overlay.className = 'vela-snow-overlay';
+
+  // Colors are inlined per target mode: the overlay survives the theme flip,
+  // so CSS variables would change color mid-animation.
+  const palette =
+    next === 'dark'
+      ? ['#EAF2EB', '#EAF2EB', '#EAF2EB', '#EAF2EB', '#E3B341']
+      : ['#9FB2A4', '#9FB2A4', '#9FB2A4', '#9FB2A4', '#B3282D'];
+
+  for (let i = 0; i < 16; i++) {
+    const flake = window.document.createElement('span');
+    flake.className = 'vela-snowflake';
+    flake.style.left = `${(i / 16) * 100 + Math.random() * 4}vw`;
+    flake.style.setProperty('--opacity', (0.65 + Math.random() * 0.35).toFixed(2));
+    flake.style.setProperty('--dur', `${Math.round(650 + Math.random() * 350)}ms`);
+    flake.style.setProperty('--sway', `${Math.round(1400 + Math.random() * 800)}ms`);
+    flake.style.setProperty('--delay', `${Math.round(Math.random() * 120)}ms`);
+
+    const glyph = window.document.createElement('span');
+    glyph.textContent = '❄';
+    glyph.style.color = palette[Math.random() < 0.2 ? 4 : Math.floor(Math.random() * 4)];
+    glyph.style.fontSize = `${Math.round(10 + Math.random() * 10)}px`;
+    flake.appendChild(glyph);
+    overlay.appendChild(flake);
+  }
+
+  window.document.body.appendChild(overlay);
+
+  window.setTimeout(() => {
+    overlay.classList.add('vela-snow-fade');
+  }, 1050);
+
+  window.setTimeout(() => {
+    overlay.remove();
+    snowOverlayActive = false;
+  }, 1300);
 }
 
 function resolveRippleOrigin(event?: ThemeTransitionEvent): { x: number; y: number } {
@@ -160,6 +206,9 @@ export function usePreferences(): {
   const themeRef = useRef<ThemeMode>(theme);
   themeRef.current = theme;
 
+  const stylePresetRef = useRef<StylePreset>(stylePreset);
+  stylePresetRef.current = stylePreset;
+
   useEffect(() => {
     const root = document.documentElement;
     if (theme === 'dark') {
@@ -213,6 +262,58 @@ export function usePreferences(): {
       if (prefersReducedMotion || typeof doc.startViewTransition !== 'function') {
         suppressTransitionsForOneFrame();
         setThemeState(next);
+        return;
+      }
+
+      // Christmas style: snow-fall overlay, instant flip underneath (no View
+      // Transition). Requests while an overlay is live are ignored (mutex).
+      if (stylePresetRef.current === 'christmas') {
+        if (snowOverlayActive) return;
+        snowOverlayActive = true;
+        spawnSnowOverlay(next);
+        window.setTimeout(() => {
+          root.classList.add('theme-switching');
+          setThemeState(next);
+          if (next === 'dark') {
+            root.classList.add('dark');
+          } else {
+            root.classList.remove('dark');
+          }
+          window.requestAnimationFrame(() => {
+            window.requestAnimationFrame(() => {
+              root.classList.remove('theme-switching');
+            });
+          });
+        }, 650);
+        return;
+      }
+
+      // Terminal style: CRT power-off/on collapse instead of the circular ripple
+      const isCrt = stylePresetRef.current === 'terminal';
+      if (isCrt) {
+        root.classList.add('theme-switching', 'vela-crt');
+        void window.getComputedStyle(root).backgroundColor;
+        try {
+          const transition = doc.startViewTransition(() => {
+            flushSync(() => setThemeState(next));
+            if (next === 'dark') {
+              root.classList.add('dark');
+            } else {
+              root.classList.remove('dark');
+            }
+          });
+          transition.finished
+            .catch(() => {
+              // Ensure cleanup even when transition aborts
+            })
+            .finally(() => {
+              root.classList.remove('vela-crt', 'theme-switching');
+            });
+        } catch {
+          root.classList.remove('vela-crt', 'theme-switching');
+          suppressTransitionsForOneFrame();
+          setThemeState(next);
+        }
         return;
       }
 

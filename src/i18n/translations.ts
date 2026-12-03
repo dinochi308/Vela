@@ -1,6 +1,6 @@
 export type Locale = 'zh-TW' | 'en';
 export type ThemeMode = 'dark' | 'light';
-export type StylePreset = 'swiss' | 'studio' | 'paper' | 'mono' | 'terminal';
+export type StylePreset = 'swiss' | 'studio' | 'paper' | 'mono' | 'terminal' | 'christmas';
 
 export interface Translations {
   readonly appName: string;
@@ -44,6 +44,8 @@ export interface Translations {
   readonly styleMonoDesc: string;
   readonly styleTerminal: string;
   readonly styleTerminalDesc: string;
+  readonly styleChristmas: string;
+  readonly styleChristmasDesc: string;
   readonly language: string;
   readonly langZh: string;
   readonly langEn: string;
@@ -188,6 +190,8 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     styleMonoDesc: '純粹黑白 · 無彩色',
     styleTerminal: 'Terminal',
     styleTerminalDesc: '經典黑綠 · 等寬代碼',
+    styleChristmas: 'Christmas',
+    styleChristmasDesc: '雪夜松林 · 冬夜燭光',
     language: '介面語言',
     langZh: '繁體中文',
     langEn: 'English',
@@ -330,6 +334,8 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     styleMonoDesc: 'Pure monochrome · Zero chroma',
     styleTerminal: 'Terminal',
     styleTerminalDesc: 'Classic CRT green · Monospace',
+    styleChristmas: 'Christmas',
+    styleChristmasDesc: 'Snowy pine night · Candlelight gold',
     language: 'Language',
     langZh: '繁體中文',
     langEn: 'English',

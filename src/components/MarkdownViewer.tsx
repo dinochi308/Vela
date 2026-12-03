@@ -1312,20 +1312,9 @@ export function MarkdownViewer({
     }
   };
 
-  const isSwiss = stylePreset === 'swiss';
-  const isPaper = stylePreset === 'paper';
-  const isTerminal = stylePreset === 'terminal';
-
+  // v5: unified content column — standard mode is 820px centered for all styles
   const containerWidthClass =
-    widthMode === 'wide'
-      ? 'max-w-none mx-auto'
-      : isSwiss
-        ? 'max-w-[880px] mx-auto'
-        : isPaper
-          ? 'max-w-[680px] mx-auto paper-prose-standard nordic-prose-standard'
-          : isTerminal
-            ? 'max-w-[820px] mx-auto'
-            : 'max-w-[780px] mx-auto';
+    widthMode === 'wide' ? 'max-w-none mx-auto' : 'max-w-[820px] mx-auto';
   const isEmptyDoc = doc.content.trim().length === 0;
 
   return (
@@ -1334,11 +1323,7 @@ export function MarkdownViewer({
       onScroll={handleScroll}
       onClick={isEmptyDoc ? handlePreviewClick : undefined}
       className={`flex-1 h-full overflow-y-auto py-8 bg-surface min-w-0 ${
-        widthMode === 'wide'
-          ? 'px-6 sm:px-10 lg:px-14'
-          : isSwiss
-            ? 'px-6 sm:px-10 lg:px-12'
-            : 'px-6 sm:px-10'
+        widthMode === 'wide' ? 'px-6 sm:px-10 lg:px-14' : 'px-6 sm:px-10 lg:px-12'
       }`}
     >
       <article
