@@ -72,6 +72,15 @@
       "nsis": {
         "installMode": "currentUser"
       }
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": [
+        "https://github.com/dinochi308/Vela/releases/latest/download/latest.json"
+      ],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDU2RjVGRkU3MTQ0MDIxRjIKUldUeUlVQVU1Ly8xVnV6MDF6MkNjTWYxV214bG9MQy8ra0hFUFBSdDdpS0VCQVhTNk9DNFQwMVcK"
     }
   }
 }
