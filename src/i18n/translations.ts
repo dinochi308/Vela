@@ -49,6 +49,36 @@ export interface Translations {
   readonly langEn: string;
   readonly resetSamples: string;
   readonly resetSamplesTitle: string;
+  readonly breadcrumbCopyTitle: string;
+  readonly breadcrumbCopied: string;
+  readonly replaceTitle: string;
+  readonly replaceFindLabel: string;
+  readonly replaceWithLabel: string;
+  readonly replaceBtn: string;
+  readonly replaceAllBtn: string;
+  readonly replaceCaseSensitive: string;
+  readonly replaceMatches: (count: number) => string;
+  readonly replaceHint: string;
+  readonly replaceNoMoreMatches: string;
+  readonly settingsVersionLabel: string;
+  readonly checkUpdate: string;
+  readonly updateChecking: string;
+  readonly updateUpToDate: string;
+  readonly updateAvailableTitle: (version: string) => string;
+  readonly updateAvailableBody: string;
+  readonly updateConfirm: string;
+  readonly updateDismiss: string;
+  readonly updateFailed: string;
+  readonly updateOffline: string;
+  readonly updateRetry: string;
+  readonly whatsNewTitle: string;
+  readonly whatsNewCloseBtn: string;
+  readonly whatsNewNotesUnavailable: string;
+  readonly tableAddRow: string;
+  readonly tableDeleteRow: string;
+  readonly tableAddCol: string;
+  readonly tableDeleteCol: string;
+  readonly tableEditHint: string;
   readonly closeTabPrefix: string;
   readonly renameTabHint: string;
   readonly renameTabInputLabel: string;
@@ -164,6 +194,36 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     langEn: 'English',
     resetSamples: '還原預設範例',
     resetSamplesTitle: '清除暫存分頁並還原 4 份範例文件',
+    breadcrumbCopyTitle: '複製檔案路徑',
+    breadcrumbCopied: '已複製路徑',
+    replaceTitle: '取代',
+    replaceFindLabel: '搜尋內容',
+    replaceWithLabel: '取代為',
+    replaceBtn: '取代',
+    replaceAllBtn: '全部取代',
+    replaceCaseSensitive: '區分大小寫',
+    replaceMatches: (count: number) => `${count} 筆符合`,
+    replaceHint: '僅取代目前文件內容（純文字比對）· Esc 關閉',
+    replaceNoMoreMatches: '沒有更多符合項目',
+    settingsVersionLabel: '目前版本',
+    checkUpdate: '檢查更新',
+    updateChecking: '正在檢查更新…',
+    updateUpToDate: '已是最新版本',
+    updateAvailableTitle: (version: string) => `有新版本 v${version} 可用`,
+    updateAvailableBody: '不會自動下載或安裝；點「確認升級」開啟下載頁自行更新。',
+    updateConfirm: '確認升級',
+    updateDismiss: '關閉',
+    updateFailed: '檢查更新失敗，請稍後重試',
+    updateOffline: '目前離線，無法檢查更新',
+    updateRetry: '重試',
+    whatsNewTitle: '新版本更新內容',
+    whatsNewCloseBtn: '知道了，開始使用',
+    whatsNewNotesUnavailable: '暫時取得不了更新說明。',
+    tableAddRow: '加入列',
+    tableDeleteRow: '刪除列',
+    tableAddCol: '加入欄',
+    tableDeleteCol: '刪除欄',
+    tableEditHint: '雙擊儲存格編輯 · Enter 確定 · Esc 取消',
     closeTabPrefix: '關閉',
     renameTabHint: '雙擊重新命名分頁',
     renameTabInputLabel: '編輯分頁顯示名稱',
@@ -277,6 +337,37 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     langEn: 'English',
     resetSamples: 'Restore Sample Docs',
     resetSamplesTitle: 'Reset saved tabs and restore the 4 sample documents',
+    breadcrumbCopyTitle: 'Copy file path',
+    breadcrumbCopied: 'Path copied',
+    replaceTitle: 'Replace',
+    replaceFindLabel: 'Search for',
+    replaceWithLabel: 'Replace with',
+    replaceBtn: 'Replace',
+    replaceAllBtn: 'Replace All',
+    replaceCaseSensitive: 'Match case',
+    replaceMatches: (count: number) => `${count} match${count === 1 ? '' : 'es'}`,
+    replaceHint: 'Applies to the current document (plain text) · Esc closes',
+    replaceNoMoreMatches: 'No more matches',
+    settingsVersionLabel: 'Current version',
+    checkUpdate: 'Check for updates',
+    updateChecking: 'Checking for updates…',
+    updateUpToDate: 'Up to date',
+    updateAvailableTitle: (version: string) => `New version v${version} available`,
+    updateAvailableBody:
+      'Nothing is downloaded or installed automatically; "Confirm" opens the download page.',
+    updateConfirm: 'Confirm upgrade',
+    updateDismiss: 'Dismiss',
+    updateFailed: 'Update check failed, please retry later',
+    updateOffline: 'You appear to be offline; update check unavailable',
+    updateRetry: 'Retry',
+    whatsNewTitle: "What's new in this version",
+    whatsNewCloseBtn: 'Got it, start writing',
+    whatsNewNotesUnavailable: 'Release notes are unavailable right now.',
+    tableAddRow: 'Add row',
+    tableDeleteRow: 'Delete row',
+    tableAddCol: 'Add column',
+    tableDeleteCol: 'Delete column',
+    tableEditHint: 'Double-click a cell to edit · Enter confirms · Esc cancels',
     closeTabPrefix: 'Close',
     renameTabHint: 'Double-click to rename tab',
     renameTabInputLabel: 'Edit tab display name',

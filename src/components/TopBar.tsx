@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Check,
   Columns2,
+  Copy,
   Eye,
   FileCode2,
   FilePlus2,
@@ -12,6 +13,8 @@ import {
   Moon,
   MoreHorizontal,
   Palette,
+  RefreshCw,
+  Replace,
   RotateCcw,
   Save,
   SaveAll,
@@ -22,7 +25,10 @@ import {
 import type { ThemeTransitionEvent } from '../hooks/usePreferences';
 import type { Locale, StylePreset, ThemeMode, Translations } from '../i18n/translations';
 import type { ViewMode, WidthMode } from '../types/document';
+import type { UpdateCheckStatus } from '../utils/updateCheck';
 import { VelaLogo } from './VelaLogo';
+import type { Breadcrumb } from '../utils/pathBreadcrumb';
+import { collapseBreadcrumbMiddle } from '../utils/pathBreadcrumb';
 
 export interface TopBarProps {
   readonly viewMode: ViewMode;
@@ -47,6 +53,12 @@ export interface TopBarProps {
   readonly locale: Locale;
   readonly onChangeLocale: (locale: Locale) => void;
   readonly onResetSamples: () => void;
+  readonly onOpenReplace: () => void;
+  readonly breadcrumb: Breadcrumb | null;
+  readonly isBreadcrumbDirty: boolean;
+  readonly updateCheckStatus: UpdateCheckStatus;
+  readonly availableUpdateVersion: string | null;
+  readonly onCheckUpdate: () => void;
   readonly t: Translations;
 }
 
@@ -129,10 +141,33 @@ export function TopBar({
   locale,
   onChangeLocale,
   onResetSamples,
+  onOpenReplace,
+  breadcrumb,
+  isBreadcrumbDirty,
+  updateCheckStatus,
+  availableUpdateVersion,
+  onCheckUpdate,
   t,
 }: TopBarProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [overflowOpen, setOverflowOpen] = useState(false);
+  const [pathCopied, setPathCopied] = useState(false);
+
+  const handleCopyPath = () => {
+    if (!breadcrumb) return;
+    const write = navigator.clipboard?.writeText(breadcrumb.full);
+    if (write) {
+      void write.then(
+        () => {
+          setPathCopied(true);
+          window.setTimeout(() => setPathCopied(false), 1500);
+        },
+        () => {
+          // Clipboard unavailable — leave the tooltip untouched.
+        }
+      );
+    }
+  };
   const settingsRef = useRef<HTMLDivElement>(null);
   const overflowRef = useRef<HTMLDivElement>(null);
 
@@ -278,6 +313,21 @@ export function TopBar({
           >
             <Save className="w-3.5 h-3.5 flex-shrink-0" {...iconProps} />
             <span className="hidden xl:inline">{t.save}</span>
+          </button>
+
+          {/* Replace (plain-text find & replace for the active document) */}
+          <button
+            type="button"
+            onClick={onOpenReplace}
+            disabled={!hasActiveDocument}
+            className={`h-7 inline-flex items-center justify-center gap-1.5 px-2 whitespace-nowrap ${radiusCls} text-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-variant disabled:opacity-35 disabled:pointer-events-none transition-colors ${
+              isSwiss || isTerminal ? 'w-7 xl:w-auto xl:px-2.5' : ''
+            }`}
+            title={t.replaceTitle}
+            aria-label={t.replaceTitle}
+          >
+            <Replace className="w-3.5 h-3.5 flex-shrink-0" {...iconProps} />
+            <span className="hidden xl:inline">{t.replaceTitle}</span>
           </button>
 
           {/* Save As (in Paper, tucked into overflow menu for calm reading bar) */}
@@ -442,6 +492,61 @@ export function TopBar({
           </div>
         )}
       </div>
+
+      {/* Active document breadcrumb: real file name + directory path */}
+      {breadcrumb && (
+        <div
+          className={`flex-1 min-w-0 hidden lg:flex items-center justify-center ${
+            isSwiss || isTerminal
+              ? 'h-full px-2 border-l border-r border-outline-variant'
+              : 'px-2'
+          }`}
+        >
+          <span
+            className="flex items-center gap-1 min-w-0 text-[11px] font-mono text-on-surface-muted"
+            title={breadcrumb.full}
+          >
+            {isBreadcrumbDirty && (
+              <span className="text-accent flex-shrink-0" title={t.unsavedLabel} aria-hidden="true">
+                •
+              </span>
+            )}
+            {collapseBreadcrumbMiddle(breadcrumb.segments, 5).segments.map((seg, i, arr) => {
+              const isFile = i === arr.length - 1;
+              const isEllipsis = seg === '…';
+              return (
+                <span key={`${seg}-${i}`} className="flex items-center gap-1 min-w-0">
+                  {i > 0 && (
+                    <span className="text-outline flex-shrink-0" aria-hidden="true">
+                      ›
+                    </span>
+                  )}
+                  <span
+                    className={`truncate ${isFile ? 'text-on-surface-variant' : ''} ${
+                      isEllipsis ? 'select-none' : ''
+                    }`}
+                  >
+                    {seg}
+                  </span>
+                </span>
+              );
+            })}
+            <button
+              type="button"
+              onClick={handleCopyPath}
+              title={pathCopied ? t.breadcrumbCopied : t.breadcrumbCopyTitle}
+              aria-label={pathCopied ? t.breadcrumbCopied : t.breadcrumbCopyTitle}
+              className="p-0.5 flex-shrink-0 text-on-surface-muted hover:text-on-surface hover:bg-surface-variant rounded-[3px] transition-colors"
+            >
+              {pathCopied ? (
+                <Check className="w-3 h-3 text-status-stable" strokeWidth={1.5} />
+              ) : (
+                <Copy className="w-3 h-3" strokeWidth={1.5} />
+              )}
+            </button>
+          </span>
+        </div>
+      )}
 
       {/* Right Section: Width Toggle (ALL 5 styles), Quick Find, Overflow (Paper), Theme Toggle, Settings */}
       <div className={`flex items-center flex-shrink-0 ${isSwiss || isTerminal ? 'h-full' : 'gap-1.5'}`}>
@@ -880,6 +985,52 @@ export function TopBar({
                     {t.langEn}
                   </button>
                 </div>
+              </div>
+
+              {/* Version + Update Check (prompt-only: confirm opens the releases page) */}
+              <div className="space-y-1.5 pt-2.5 border-t border-outline-variant">
+                <div className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-on-surface-muted">
+                  <RefreshCw className="w-3 h-3" {...iconProps} />
+                  <span>{t.checkUpdate}</span>
+                </div>
+                <div className="flex items-center justify-between gap-2 px-0.5">
+                  <span className="text-xs font-mono text-on-surface-variant tabular-nums">
+                    {t.settingsVersionLabel} · v{__APP_VERSION__}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={onCheckUpdate}
+                    disabled={updateCheckStatus === 'checking'}
+                    className={`h-7 px-2 border border-outline-variant bg-surface-dim text-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-variant disabled:opacity-40 disabled:pointer-events-none transition-colors ${radiusCls}`}
+                  >
+                    {t.checkUpdate}
+                  </button>
+                </div>
+                {(updateCheckStatus === 'checking' ||
+                  updateCheckStatus === 'no-update' ||
+                  updateCheckStatus === 'error' ||
+                  updateCheckStatus === 'offline') && (
+                  <p className="text-[11px] text-on-surface-muted px-0.5">
+                    {updateCheckStatus === 'checking' && t.updateChecking}
+                    {updateCheckStatus === 'no-update' && t.updateUpToDate}
+                    {updateCheckStatus === 'error' && t.updateFailed}
+                    {updateCheckStatus === 'offline' && t.updateOffline}
+                  </p>
+                )}
+                {updateCheckStatus === 'available' && availableUpdateVersion && (
+                  <div className="flex items-center justify-between gap-2 px-0.5">
+                    <span className="text-[11px] font-mono text-accent truncate">
+                      {t.updateAvailableTitle(availableUpdateVersion)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={onCheckUpdate}
+                      className="h-6 px-1.5 rounded bg-surface-dim border border-outline-variant text-[11px] text-on-surface-variant hover:text-on-surface"
+                    >
+                      {t.updateRetry}
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Reset Sample Documents */}

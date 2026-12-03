@@ -33,6 +33,7 @@ import type {
   PendingCheckboxToggle,
 } from '../utils/previewEdit';
 import { CodeBlock } from './CodeBlock';
+import { EditableTableBlock } from './EditableTable';
 import { StyledTable } from './StyledTable';
 
 export interface MarkdownViewerProps {
@@ -130,7 +131,11 @@ function buildMarkdownComponents(
   headingState: { counts: Map<string, number>; idx: number; h1Rendered?: boolean },
   docMeta?: { readonly name: string; readonly stats?: DocumentStats },
   onToggleTaskCheckbox?: (lineIndex: number) => void,
-  onTaskCheckboxMouseDown?: (lineIndex: number) => void
+  onTaskCheckboxMouseDown?: (lineIndex: number) => void,
+  tableEdit?: {
+    readonly getBlockTextFor: (range: LineRange) => string;
+    readonly onApply: (range: LineRange, nextBlockText: string) => void;
+  }
 ): Components {
   const isSwiss = stylePreset === 'swiss';
   const isStudio = stylePreset === 'studio';
@@ -395,6 +400,25 @@ function buildMarkdownComponents(
     },
     table: ({ children, ...props }) => {
       const { dataAttrs, editClass } = extractBlockAttrs(props as Record<string, unknown>, isEditable);
+      const rangeStart = dataAttrs['data-block-start'];
+      const rangeEnd = dataAttrs['data-block-end'];
+      if (editClass && tableEdit && rangeStart != null && rangeEnd != null) {
+        const range: LineRange = { startLine: rangeStart, endLine: rangeEnd };
+        return (
+          <EditableTableBlock
+            key={`${rangeStart}-${rangeEnd}`}
+            getBlockText={() => tableEdit.getBlockTextFor(range)}
+            onApply={(nextBlockText) => tableEdit.onApply(range, nextBlockText)}
+            stylePreset={stylePreset}
+            renderTable={(cells) => (
+              <StyledTable stylePreset={stylePreset} t={t} editableCells={cells}>
+                {children}
+              </StyledTable>
+            )}
+            t={t}
+          />
+        );
+      }
       if (editClass) {
         return (
           <div {...dataAttrs} className={editClass}>
@@ -550,6 +574,10 @@ function renderPreparedSegment(
     readonly headingState: { counts: Map<string, number>; idx: number; h1Rendered?: boolean };
     readonly onToggleTaskCheckbox?: (lineIndex: number) => void;
     readonly onTaskCheckboxMouseDown?: (lineIndex: number) => void;
+    readonly tableEdit?: {
+      readonly getBlockTextFor: (range: LineRange) => string;
+      readonly onApply: (range: LineRange, nextBlockText: string) => void;
+    };
   }
 ): React.ReactNode {
   if (!markdown) return null;
@@ -566,7 +594,8 @@ function renderPreparedSegment(
     options.headingState,
     options.docMeta,
     options.onToggleTaskCheckbox,
-    options.onTaskCheckboxMouseDown
+    options.onTaskCheckboxMouseDown,
+    options.tableEdit
   );
 
   const segmentRehypePlugins = options.isEditable
@@ -1090,6 +1119,26 @@ export function MarkdownViewer({
     [doc.name, stats]
   );
 
+  // Source-synced table editing: parse → mutate → serialize → replace the
+  // table's exact line range. Reads/writes go through the live-content refs,
+  // so edits compose with Ctrl+S, Save As and the dirty flag.
+  const tableEdit = useMemo(() => {
+    if (!editable || !onUpdateContent) return undefined;
+    return {
+      getBlockTextFor: (range: LineRange): string =>
+        splitDocumentAroundRange(latestDocContentRef.current, range).blockText,
+      onApply: (range: LineRange, nextBlockText: string): void => {
+        const current = latestDocContentRef.current;
+        const next = replaceLineRange(current, range, nextBlockText);
+        if (next !== current) {
+          latestDocContentRef.current = next;
+          latestDocDirtyRef.current = true;
+          onUpdateContent(next, { isDirty: true });
+        }
+      },
+    };
+  }, [editable, onUpdateContent]);
+
   // Only memoize full-document Markdown when NOT actively editing so typing in
   // InlineBlockEditor never rebuilds ReactMarkdown or retriggers FindBar DOM scans.
   const nonEditingContent = isEditingActive ? null : doc.content;
@@ -1104,11 +1153,12 @@ export function MarkdownViewer({
       docMeta,
       t,
       headingState,
+      tableEdit,
       onToggleTaskCheckbox: editable
         ? (lineIndex) => handleToggleTaskCheckbox(lineIndex)
         : undefined,
     });
-  }, [nonEditingContent, editable, stylePreset, docMeta, t, handleToggleTaskCheckbox]);
+  }, [nonEditingContent, editable, stylePreset, docMeta, t, handleToggleTaskCheckbox, tableEdit]);
 
   // Memoize surrounding segments while inline editing so typing never re-renders
   // unrelated blocks, while preserving data-block-* attributes for single-click switching.

@@ -1,19 +1,30 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FolderOpen, Upload } from 'lucide-react';
 import { FindBar } from './components/FindBar';
 import { MarkdownViewer } from './components/MarkdownViewer';
 import { QuickFindModal } from './components/QuickFindModal';
 import { RawEditor } from './components/RawEditor';
+import { ReplaceModal } from './components/ReplaceModal';
 import { StatusBar } from './components/StatusBar';
 import { TabBar } from './components/TabBar';
 import { TocSidebar } from './components/TocSidebar';
 import { TopBar } from './components/TopBar';
+import { UpdateToast } from './components/UpdateToast';
 import { VelaLogo } from './components/VelaLogo';
+import { WhatsNewModal } from './components/WhatsNewModal';
 import { useDocuments } from './hooks/useDocuments';
 import { useOutline } from './hooks/useOutline';
 import { getDefaultFontSizeForStyle, usePreferences } from './hooks/usePreferences';
+import { useUpdateChecker } from './hooks/useUpdateChecker';
 import type { ViewMode } from './types/document';
+import { buildBreadcrumb } from './utils/pathBreadcrumb';
 import { readStorageWithMigration, STORAGE_KEYS } from './utils/storageMigration';
+import {
+  acquireWhatsNewLock,
+  markWhatsNewShown,
+  readSeenWhatsNewVersion,
+  shouldShowWhatsNew,
+} from './utils/whatsNew';
 import { pickActiveHeading } from './utils/toc';
 import { getTabDisplayName, isTabRenameInputTarget } from './utils/tabRename';
 
@@ -98,6 +109,9 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
   const [isResizingSplit, setIsResizingSplit] = useState<boolean>(false);
   const [quickFindOpen, setQuickFindOpen] = useState<boolean>(false);
   const [findBarOpen, setFindBarOpen] = useState<boolean>(false);
+  const [replaceOpen, setReplaceOpen] = useState<boolean>(false);
+  const [whatsNewVersion, setWhatsNewVersion] = useState<string | null>(null);
+  const updateChecker = useUpdateChecker();
   const [findQuery, setFindQuery] = useState<string>('');
   const [findMatchCount, setFindMatchCount] = useState<number>(0);
   const [activeFindIndex, setActiveFindIndex] = useState<number>(0);
@@ -234,6 +248,51 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
       ta.scrollTop = Math.max(0, (linesBefore - 4) * lineHeight);
     }
   }, [viewMode, findBarOpen, findQuery, activeFindIndex, activeDocument, fontSize]);
+
+  // Auto update check once per session, shortly after startup (Tauri only).
+  useEffect(() => {
+    const timer = window.setTimeout(() => updateChecker.check('startup'), 2500);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // What's New: show once per new app version (multi-window lock guarded).
+  useEffect(() => {
+    const current = __APP_VERSION__;
+    try {
+      const seen = readSeenWhatsNewVersion(window.localStorage);
+      if (
+        shouldShowWhatsNew(seen, current) &&
+        acquireWhatsNewLock(window.localStorage, current, Date.now())
+      ) {
+        setWhatsNewVersion(current);
+      }
+    } catch {
+      // Storage unavailable — skip the dialog silently.
+    }
+  }, []);
+
+  const closeWhatsNew = useCallback(() => {
+    try {
+      markWhatsNewShown(window.localStorage, __APP_VERSION__);
+    } catch {
+      // Ignore storage errors
+    }
+    setWhatsNewVersion(null);
+  }, []);
+
+  const handleApplyReplace = useCallback(
+    (nextContent: string) => {
+      updateActiveContent(nextContent, { isDirty: true });
+    },
+    [updateActiveContent]
+  );
+
+  const breadcrumb = useMemo(
+    () =>
+      activeDocument ? buildBreadcrumb(activeDocument.filePath, activeDocument.name) : null,
+    [activeDocument?.filePath, activeDocument?.name, activeDocument]
+  );
 
   const handleOpenFilePicker = useCallback(async () => {
     const handled = await openLocalWithFilePicker();
@@ -480,6 +539,12 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
         locale={locale}
         onChangeLocale={setLocale}
         onResetSamples={resetSamples}
+        onOpenReplace={() => setReplaceOpen(true)}
+        breadcrumb={breadcrumb}
+        isBreadcrumbDirty={Boolean(activeDocument?.isDirty)}
+        updateCheckStatus={updateChecker.status}
+        availableUpdateVersion={updateChecker.update?.version ?? null}
+        onCheckUpdate={() => updateChecker.check('manual')}
         t={t}
       />
 
@@ -713,6 +778,36 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
             </p>
           </div>
         </div>
+      )}
+
+      {/* Replace dialog (plain-text, current document only) */}
+      <ReplaceModal
+        open={replaceOpen && Boolean(activeDocument)}
+        content={activeDocument?.content ?? ''}
+        stylePreset={stylePreset}
+        onClose={() => setReplaceOpen(false)}
+        onApplyContent={handleApplyReplace}
+        t={t}
+      />
+
+      {/* Update prompt (prompt-only: confirm opens the GitHub releases page) */}
+      {updateChecker.status === 'available' && updateChecker.update && (
+        <UpdateToast
+          update={updateChecker.update}
+          stylePreset={stylePreset}
+          onDismiss={updateChecker.dismiss}
+          t={t}
+        />
+      )}
+
+      {/* What's New dialog (once per new version) */}
+      {whatsNewVersion !== null && (
+        <WhatsNewModal
+          version={whatsNewVersion}
+          stylePreset={stylePreset}
+          onClose={closeWhatsNew}
+          t={t}
+        />
       )}
 
       {/* Quick Find Command Palette (Ctrl+K) */}
