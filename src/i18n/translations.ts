@@ -79,6 +79,7 @@ export interface Translations {
   readonly tableDeleteRow: string;
   readonly tableAddCol: string;
   readonly tableDeleteCol: string;
+  readonly tableEditMenu: string;
   readonly tableEditHint: string;
   readonly closeTabPrefix: string;
   readonly renameTabHint: string;
@@ -225,7 +226,8 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     tableDeleteRow: '刪除列',
     tableAddCol: '加入欄',
     tableDeleteCol: '刪除欄',
-    tableEditHint: '雙擊儲存格編輯 · 右鍵增刪欄位 · Enter 確定 · Esc 取消',
+    tableEditMenu: '表格操作',
+    tableEditHint: '雙擊儲存格編輯 · 右鍵增刪列與欄 · Enter 確定 · Esc 取消',
     closeTabPrefix: '關閉',
     renameTabHint: '雙擊重新命名分頁',
     renameTabInputLabel: '編輯分頁顯示名稱',
@@ -370,7 +372,8 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     tableDeleteRow: 'Delete row',
     tableAddCol: 'Add column',
     tableDeleteCol: 'Delete column',
-    tableEditHint: 'Double-click a cell to edit · Right-click adds/removes columns · Enter confirms · Esc cancels',
+    tableEditMenu: 'Table actions',
+    tableEditHint: 'Double-click a cell to edit · Right-click adds/removes rows and columns · Enter confirms · Esc cancels',
     closeTabPrefix: 'Close',
     renameTabHint: 'Double-click to rename tab',
     renameTabInputLabel: 'Edit tab display name',
