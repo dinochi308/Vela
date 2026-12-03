@@ -119,6 +119,7 @@ export interface Translations {
   readonly tocTitle: string;
   readonly tocExpand: string;
   readonly tocCollapse: string;
+  readonly tocResizeTitle: string;
   readonly recentSectionShow: string;
   readonly recentSectionHide: string;
   readonly findInDocPlaceholder: string;
@@ -264,6 +265,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     tocTitle: '目錄',
     tocExpand: '展開目錄',
     tocCollapse: '收起目錄',
+    tocResizeTitle: '拖曳調整目錄寬度（雙擊還原預設寬度）',
     recentSectionShow: '展開最近開啟',
     recentSectionHide: '收起最近開啟',
     findInDocPlaceholder: '搜尋本頁文字...',
@@ -408,6 +410,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     tocTitle: 'Outline',
     tocExpand: 'Expand outline',
     tocCollapse: 'Collapse outline',
+    tocResizeTitle: 'Drag to resize outline width (double-click to reset)',
     recentSectionShow: 'Show recent files',
     recentSectionHide: 'Hide recent files',
     findInDocPlaceholder: 'Find in document...',
