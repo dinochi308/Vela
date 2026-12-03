@@ -29,6 +29,7 @@ import type { UpdateCheckStatus } from '../utils/updateCheck';
 import { VelaLogo } from './VelaLogo';
 import type { Breadcrumb } from '../utils/pathBreadcrumb';
 import { collapseBreadcrumbMiddle } from '../utils/pathBreadcrumb';
+import { VELA_GITHUB_URL, openProjectPage } from '../utils/externalUrl';
 
 export interface TopBarProps {
   readonly viewMode: ViewMode;
@@ -233,12 +234,16 @@ export function TopBar({
     >
       {/* Left Section: Brand + File Actions + View Mode (+ Font Size) */}
       <div className={`flex items-center min-w-0 ${isSwiss || isTerminal ? 'h-full' : 'gap-1.5'}`}>
-        {/* Brand Anchor */}
-        <div
-          className={`flex items-center gap-2 flex-shrink-0 ${
+        {/* Brand Anchor — clicking opens the project's GitHub page */}
+        <button
+          type="button"
+          onClick={() => openProjectPage(VELA_GITHUB_URL)}
+          title={t.openGithubTitle}
+          aria-label={t.openGithubTitle}
+          className={`flex items-center gap-2 flex-shrink-0 border-r border-outline-variant text-left cursor-pointer transition-colors hover:bg-surface-variant focus:outline-none focus-visible:ring-1 focus-visible:ring-accent ${
             isSwiss || isTerminal
-              ? 'h-full px-3 border-r border-outline-variant'
-              : 'pr-2 mr-0.5 border-r border-outline-variant'
+              ? 'h-full px-3'
+              : 'pr-2 mr-0.5'
           }`}
         >
           <span
@@ -265,7 +270,7 @@ export function TopBar({
               {t.appName}
             </span>
           )}
-        </div>
+        </button>
 
         {/* File Actions Group */}
         <div

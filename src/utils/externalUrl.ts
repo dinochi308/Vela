@@ -3,6 +3,7 @@
 // Tauri it goes through the same open_external command the markdown link
 // handler uses; in the plain web / Electron renderer it falls back to
 // window.open and never throws when a bridge is undefined.
+import { invoke } from '@tauri-apps/api/core';
 
 export const VELA_GITHUB_URL = 'https://github.com/dinochi308/Vela';
 export const VELA_GITHUB_RELEASES_URL =
@@ -33,11 +34,9 @@ export function openExternalVelaPage(
 ): void {
   if (!isAllowedExternalUrl(url)) return;
   if ('__TAURI_INTERNALS__' in win) {
-    void import('@tauri-apps/api/core')
-      .then(({ invoke }) => invoke('open_external', { url }))
-      .catch(() => {
-        // Shell opener unavailable — nothing else to try safely.
-      });
+    void invoke('open_external', { url }).catch(() => {
+      // Shell opener unavailable — nothing else to try safely.
+    });
     return;
   }
   try {
@@ -46,3 +45,6 @@ export function openExternalVelaPage(
     // Pop-up blocked or unavailable — never crash the caller.
   }
 }
+
+/** Canonical alias kept for the top-bar brand link. */
+export const openProjectPage = openExternalVelaPage;

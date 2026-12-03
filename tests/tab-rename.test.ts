@@ -292,7 +292,22 @@ test('TabBar preserves real filePath in tooltip and wires IME, drag, close, midd
   assert.ok(tabBarSrc.includes('isComposing: e.nativeEvent.isComposing'));
   assert.ok(tabBarSrc.includes('el.focus()'));
   assert.ok(tabBarSrc.includes('el.select()'));
-  assert.ok(tabBarSrc.includes('draggable: isEditing ? false : undefined'));
+  assert.ok(tabBarSrc.includes('draggable: !isEditing'), 'tabs are draggable except while renaming');
+  assert.ok(tabBarSrc.includes('if (isEditing) {\n        e.preventDefault();\n        return;\n      }'), 'drag start is blocked while a rename input is open');
+  // Tauri v2's native drag-drop handler (dragDropEnabled: true, the default)
+  // swallows dragstart in WebView2, so internal tab dragging never fires.
+  // It must stay off; OS file drops are handled by the HTML5 drop handler in
+  // App.tsx (files are read via file.text(), no native path needed).
+  const tauriConf = JSON.parse(
+    fs.readFileSync(path.resolve('src-tauri/tauri.conf.json'), 'utf8')
+  ) as { app: { windows: Array<{ label: string; dragDropEnabled?: boolean }> } };
+  const mainWindow = tauriConf.app.windows.find((w) => w.label === 'main');
+  assert.ok(mainWindow, 'tauri.conf.json defines the main window');
+  assert.equal(
+    mainWindow.dragDropEnabled,
+    false,
+    'dragDropEnabled must be false so HTML5 dragstart fires in WebView2'
+  );
   assert.ok(tabBarSrc.includes('draggable={false}'));
   assert.ok(tabBarSrc.includes('onDragStart'));
   assert.ok(tabBarSrc.includes('onAuxClick'));

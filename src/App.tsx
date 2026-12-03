@@ -60,6 +60,7 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
     createNewTab,
     updateActiveContent,
     renameTab,
+    moveTab,
     closeTab,
     saveActiveDocument,
     saveAsActiveDocument,
@@ -557,6 +558,7 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
         onRenameTab={renameTab}
         onCloseTab={closeTab}
         onNewTab={createNewTab}
+        onReorderTab={moveTab}
         t={t}
       />
 

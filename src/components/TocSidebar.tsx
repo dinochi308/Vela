@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { ListTree, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import type { Translations } from '../i18n/translations';
 import { buildTocTree } from '../utils/toc';
@@ -15,11 +16,12 @@ export interface TocSidebarProps {
 
 const LEVEL_INDENT = ['pl-2.5', 'pl-5', 'pl-8'] as const;
 
-function TocItem({ node, depth, activeHeadingId, onJumpToHeading, t }: {
+function TocItem({ node, depth, activeHeadingId, onJumpToHeading, registerItem, t }: {
   node: TocNode;
   depth: number;
   activeHeadingId: string | null;
   onJumpToHeading: (headingId: string) => void;
+  registerItem: (id: string, el: HTMLButtonElement | null) => void;
   t: Translations;
 }) {
   const { heading } = node;
@@ -29,6 +31,7 @@ function TocItem({ node, depth, activeHeadingId, onJumpToHeading, t }: {
     <li>
       <button
         type="button"
+        ref={(el) => registerItem(heading.id, el)}
         onClick={() => onJumpToHeading(heading.id)}
         title={heading.text}
         aria-current={isActive ? 'true' : undefined}
@@ -49,6 +52,7 @@ function TocItem({ node, depth, activeHeadingId, onJumpToHeading, t }: {
               depth={depth + 1}
               activeHeadingId={activeHeadingId}
               onJumpToHeading={onJumpToHeading}
+              registerItem={registerItem}
               t={t}
             />
           ))}
@@ -66,6 +70,35 @@ export function TocSidebar({
   onJumpToHeading,
   t,
 }: TocSidebarProps) {
+  const navRef = useRef<HTMLElement>(null);
+  const itemRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+
+  const registerItem = (id: string, el: HTMLButtonElement | null) => {
+    if (el) {
+      itemRefs.current.set(id, el);
+    } else {
+      itemRefs.current.delete(id);
+    }
+  };
+
+  // Follow-scroll: when the active heading changes (preview scroll, keyboard
+  // heading selection, document switch), scroll the matching TOC entry into
+  // view — but only the nav's own scrollTop, never the preview container, so
+  // highlighting and scrolling cannot feed back into each other.
+  useEffect(() => {
+    if (collapsed || !activeHeadingId) return;
+    const nav = navRef.current;
+    const item = itemRefs.current.get(activeHeadingId);
+    if (!nav || !item) return;
+    const navRect = nav.getBoundingClientRect();
+    const itemRect = item.getBoundingClientRect();
+    if (itemRect.top < navRect.top) {
+      nav.scrollTop += itemRect.top - navRect.top;
+    } else if (itemRect.bottom > navRect.bottom) {
+      nav.scrollTop += itemRect.bottom - navRect.bottom;
+    }
+  }, [activeHeadingId, collapsed, headings]);
+
   if (headings.length === 0) return null;
   const tree = buildTocTree(headings);
 
@@ -93,6 +126,7 @@ export function TocSidebar({
 
   return (
     <nav
+      ref={navRef}
       aria-label={t.tocTitle}
       className="flex-shrink-0 w-52 h-full overflow-y-auto border-r border-outline-variant bg-surface-container-low py-3"
     >
@@ -119,6 +153,7 @@ export function TocSidebar({
             depth={0}
             activeHeadingId={activeHeadingId}
             onJumpToHeading={onJumpToHeading}
+            registerItem={registerItem}
             t={t}
           />
         ))}
