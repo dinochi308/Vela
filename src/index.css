@@ -10,15 +10,6 @@
   initial-value: 0px;
 }
 
-/* Registered for the christmas snow-front transition: WAAPI animates
-   --vela-snow-y on ::view-transition-new(root) (same technique as the ripple;
-   the two are mutually exclusive via the vela-snow-swap / :not() selectors) */
-@property --vela-snow-y {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
-}
-
 /* ==========================================================================
    VELA v6 PRESENTATION LAYER DESIGN TOKENS
    data-style: (Default: Studio) | "paper" | "mono" | "terminal" | "christmas"
@@ -457,10 +448,11 @@ html.dark[data-style='christmas'] {
 
 /* View Transitions API: Progressive Ripple Theme Switch (all styles except CRT
    and the christmas snow cross-fade, which keeps the default blend).
-   New snapshot sits on top, revealed through a feathered circular mask driven
+   New snapshot sits on top, revealed through a hard-edged circular mask driven
    by --vela-wipe-r (animated via WAAPI in usePreferences.ts): the spreading
-   edge is a fixed 120px soft gradient band, so revealed area shows the new
-   colors immediately with no hard rim and no end-of-animation flip.
+   edge is a 1.5px anti-aliased rim (not 0px — a zero-width stop pair would
+   stair-step around the circumference), so revealed area shows the new colors
+   immediately with no feather band and no end-of-animation flip.
    NOTE: selector must be compound (:root...::view-transition-*) — Chromium
    does not match descendant combinators on the ::view-transition pseudo tree,
    so a `html:not(...) ::view-transition-*` selector silently never applies. */
@@ -478,7 +470,7 @@ html.dark[data-style='christmas'] {
   z-index: 2;
   mask-image: radial-gradient(
     circle at var(--vela-wipe-x, 50%) var(--vela-wipe-y, 50%),
-    #000 calc(var(--vela-wipe-r) - 120px),
+    #000 calc(var(--vela-wipe-r) - 1.5px),
     transparent var(--vela-wipe-r)
   );
   mask-repeat: no-repeat;
@@ -489,9 +481,9 @@ html.dark[data-style='christmas'] {
    top-to-bottom feathered front instead of a circle. New colors push down
    from the top edge as the snow falls; the front edge is a 2-3 crest wavy
    line (refine direction 2) — an SVG <mask> (#vela-snow-wave, generated per
-   switch in usePreferences.ts, feGaussianBlur 40 feathers it) replaces the
+   switch in usePreferences.ts, feGaussianBlur 96 feathers it) replaces the
    old 240px linear-gradient soft band. The mask content is translated by a
-   WAAPI animation sharing the gust keyframes of --vela-snow-y.
+   WAAPI transform animation sharing the gust keyframes of the front.
    Without this trio the snow VT would fall back to the UA default dissolve.
    Mutually exclusive with the ripple mask (vela-snow-swap vs :not() selectors). */
 :root.vela-snow-swap::view-transition-old(root),
@@ -580,9 +572,12 @@ html.vela-crt::view-transition-new(root) {
 }
 
 /* Snow-trail mist band (refine direction 3a): solid white top edge feathering
-   down, rides the moving front via WAAPI translateY (same keyframes as
-   --vela-snow-y, offset by -320px so the band straddles the mask edge).
-   Pure overlay — the VT mask is untouched by it. */
+   down, rides the moving front via WAAPI translateY (same keyframes as the
+   front, offset by -320px so the band straddles the mask edge).
+   Created only for dark->light switches (prev === 'dark'): on light->dark the
+   white mist would sit on the freshly revealed dark surface as a gray veil,
+   so there the snow flakes + top drift carry the snow feel. Pure overlay —
+   the VT mask is untouched by it. */
 .vela-snow-trail {
   position: absolute;
   top: 0;
