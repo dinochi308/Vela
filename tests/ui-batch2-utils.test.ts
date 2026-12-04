@@ -152,16 +152,27 @@ test('whatsNew: version compare and first-run gating', () => {
   assert.ok(compareVersions('2.0.0-beta', '2.0.0') < 0);
 
   assert.equal(shouldShowWhatsNew(null, '2.0.0'), true);
-  assert.equal(shouldShowWhatsNew('2.0.0', '2.0.0'), false);
+  assert.equal(shouldShowWhatsNew('2.0.0#rev1', '2.0.0', 'rev1'), false);
   assert.equal(shouldShowWhatsNew('1.9.0', '2.0.0'), true);
   assert.equal(shouldShowWhatsNew('3.0.0', '2.0.0'), false);
+
+  // Real version bump shows; older stored version hides.
+  assert.equal(shouldShowWhatsNew('2.0.0#rev1', '2.0.1'), true);
+  assert.equal(shouldShowWhatsNew('2.0.1#rev1', '2.0.0'), false);
+
+  // Content revision: same version, different revision (or legacy value
+  // without one) shows once; matching revision hides it.
+  assert.equal(shouldShowWhatsNew('2.0.0', '2.0.0', '2026-12-04'), true); // legacy '2.0.0'
+  assert.equal(shouldShowWhatsNew('2.0.0#old', '2.0.0', '2026-12-04'), true); // other rev
+  assert.equal(shouldShowWhatsNew('2.0.0#2026-12-04', '2.0.0', '2026-12-04'), false); // same rev
+  assert.equal(shouldShowWhatsNew(null, '2.0.0', '2026-12-04'), true); // fresh install
 });
 
 test('whatsNew: mark shown persists version and clears lock', () => {
   const storage = makeStorage();
   assert.equal(readSeenWhatsNewVersion(storage), null);
-  markWhatsNewShown(storage, '2.0.0');
-  assert.equal(readSeenWhatsNewVersion(storage), '2.0.0');
+  markWhatsNewShown(storage, '2.0.0', '2026-12-04');
+  assert.equal(readSeenWhatsNewVersion(storage), '2.0.0#2026-12-04');
   assert.equal(storage._map.has('vela.whats-new.lock'), false);
 });
 
@@ -214,9 +225,17 @@ test('externalUrl whitelist covers project and releases pages only', () => {
   assert.equal(VELA_GITHUB_RELEASES_URL.startsWith('https://github.com/'), true);
 });
 
-test('built-in changelog covers the current 2.0.0 entry', () => {
-  assert.ok(getBuiltInChangelog('2.0.0'));
+test('built-in changelog covers the revised 2.0.0 entry', () => {
   assert.equal(getBuiltInChangelog('9.9.9'), null);
   assert.ok(Object.keys(BUILT_IN_CHANGELOG).includes('2.0.0'));
+  assert.equal(Object.keys(BUILT_IN_CHANGELOG).includes('2.0.1'), false);
+  const entry = getBuiltInChangelog('2.0.0');
+  assert.ok(entry);
+  assert.ok(entry.includes('Christmas'));
+  assert.ok(entry.includes('冬夜松紅'));
+  assert.ok(entry.includes('Swiss'));
+  assert.ok(entry.includes('Studio'));
+  assert.ok(entry.includes('180–480px'));
+  assert.ok(entry.includes('950ms'));
   void WHATS_NEW_SEEN_KEY;
 });
