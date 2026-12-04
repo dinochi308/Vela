@@ -478,13 +478,12 @@ html.dark[data-style='christmas'] {
 /* CRT power-off/on (terminal style only): old frame collapses to a bright
    horizontal line then a dot (0-300ms); new frame expands from the dot
    (300-620ms). brightness fakes phosphor afterglow — no glow/shadow.
-   Backdrop follows the switch target theme (to dark -> dark surface,
-   to light -> light surface): the update callback flips the theme class
-   synchronously before the snapshots paint, so --color-surface here always
-   resolves to the target theme while the animation runs. The rule makes the
-   canvas background explicit instead of relying on incidental repaint. */
-html.vela-crt {
-  background-color: rgb(var(--color-surface));
+   Backdrop is FIXED BLACK in both theme directions (plasma TV: the screen
+   collapses to black, then the new frame lights up from black). The black is
+   painted on the ::view-transition box itself so it exists only while the
+   captured pseudo-tree lives — nothing left to flip back after teardown. */
+html.vela-crt::view-transition {
+  background-color: #000;
 }
 
 html.vela-crt::view-transition-old(root) {
