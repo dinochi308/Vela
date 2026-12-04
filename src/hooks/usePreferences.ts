@@ -181,10 +181,41 @@ function spawnSnowOverlay(prev: ThemeMode): SnowOverlayParts {
   const overlay = window.document.createElement('div');
   overlay.className = 'vela-snow-overlay';
 
-  // Flakes are pure white in both modes (matches the white ❄ separators).
-  // When the transition starts from light (old frame is a cream background)
-  // a 0.5px warm-gray outline keeps white flakes readable, same rule as the
-  // StatusBar separators.
+  // Candy-cane particles (2026-12-04 master request: "聖誕動畫 淺色轉暗色
+  // 雪花不太明顯 把雪花改成拐杖糖"). Same particle system — 16 falling
+  // particles with identical --dur/--sway/--delay/--opacity and the same CSS
+  // keyframes; only the glyph changes. Each cane is a J-hook SVG stroked in
+  // three layers along one path: 1) a warm-gray outline underlay so the white
+  // body stays readable on the cream light theme, 2) a white base stroke,
+  // 3) red stripes via stroke-dasharray (butt caps = clean candy bands) —
+  // red picks the theme accent of the DESTINATION mode so both stripes read
+  // on both the outgoing and incoming backgrounds. A per-cane random tilt and
+  // random stripe phase keep the swarm from looking stamped.
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const CANE_D =
+    'M 5.5 31 L 5.5 12 C 5.5 5.8 9.2 3.4 12.2 3.4 C 15.2 3.4 17 5.4 17 8.2 L 17 10.5';
+  const addCaneLayer = (
+    svg: SVGSVGElement,
+    stroke: string,
+    width: number,
+    dash?: [number, number],
+    dashOffset?: number
+  ): void => {
+    const p = window.document.createElementNS(SVG_NS, 'path');
+    p.setAttribute('d', CANE_D);
+    p.setAttribute('fill', 'none');
+    p.setAttribute('stroke', stroke);
+    p.setAttribute('stroke-width', String(width));
+    if (dash) {
+      // Butt caps (the SVG default) keep the stripe bands crisp; the round
+      // caps of the outline/white layers below still round the cane's ends.
+      p.setAttribute('stroke-dasharray', `${dash[0]} ${dash[1]}`);
+      p.setAttribute('stroke-dashoffset', String(dashOffset ?? 0));
+    } else {
+      p.setAttribute('stroke-linecap', 'round');
+    }
+    svg.appendChild(p);
+  };
   for (let i = 0; i < 16; i++) {
     const flake = window.document.createElement('span');
     flake.className = 'vela-snowflake';
@@ -195,13 +226,31 @@ function spawnSnowOverlay(prev: ThemeMode): SnowOverlayParts {
     flake.style.setProperty('--delay', `${Math.round(Math.random() * 400)}ms`);
 
     const glyph = window.document.createElement('span');
-    glyph.textContent = '❄';
-    glyph.style.color = '#FFFFFF';
-    if (prev === 'light') {
-      glyph.style.webkitTextStroke = '0.5px rgba(74, 68, 56, 0.85)';
-      glyph.style.textShadow = '0 0 0.5px rgba(74, 68, 56, 0.85)';
-    }
-    glyph.style.fontSize = `${Math.round(14 + Math.random() * 16)}px`;
+    // 16-30px tall (the ❄ glyph was a 14-30px font) so the J-hook stays
+    // recognizable at the smallest size too.
+    const caneH = 16 + Math.random() * 14;
+    const cane = window.document.createElementNS(SVG_NS, 'svg');
+    cane.setAttribute('viewBox', '0 0 20 34');
+    cane.setAttribute('width', Math.max(9, Math.round(caneH * (20 / 34))).toString());
+    cane.setAttribute('height', Math.round(caneH).toString());
+    cane.setAttribute('aria-hidden', 'true');
+    cane.classList.add('vela-candycane');
+    cane.style.transform = `rotate(${Math.round(Math.random() * 44 - 22)}deg)`;
+    // 1) outline underlay (light-bg contrast fix) — warm gray, same tone as
+    //    the old ❄ text-stroke rule.
+    addCaneLayer(cane, 'rgba(74, 68, 56, 0.9)', 9.4);
+    // 2) white candy body
+    addCaneLayer(cane, '#FFFFFF', 7.2);
+    // 3) red spiral stripes: dash segments along the hook path read as the
+    //    wound stripe bands; random phase per cane.
+    addCaneLayer(
+      cane,
+      prev === 'light' ? '#C93A40' : '#B3282D',
+      7.2,
+      [4.4, 4.4],
+      Math.random() * 8.8
+    );
+    glyph.appendChild(cane);
     flake.appendChild(glyph);
     overlay.appendChild(flake);
   }
