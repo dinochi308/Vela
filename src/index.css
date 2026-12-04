@@ -562,6 +562,12 @@ html.vela-crt::view-transition-new(root) {
   animation: vela-snow-sway var(--sway, 1600ms) ease-in-out var(--delay, 0ms) infinite;
 }
 
+/* Candy-cane particle (2026-12-04): block display kills the inline baseline
+   gap under the SVG so the cane sits flush inside the falling/swaying span. */
+.vela-snowflake > span > svg.vela-candycane {
+  display: block;
+}
+
 @keyframes vela-snow-fall {
   to { transform: translateY(112vh); }
 }
