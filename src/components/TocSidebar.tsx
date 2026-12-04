@@ -9,6 +9,8 @@ export interface TocSidebarProps {
   readonly headings: readonly OutlineHeading[];
   readonly activeHeadingId: string | null;
   readonly collapsed: boolean;
+  /** Explicit sidebar width in px (resizable sidebar); falls back to the fixed default. */
+  readonly width?: number;
   readonly onToggleCollapsed: () => void;
   readonly onJumpToHeading: (headingId: string) => void;
   readonly t: Translations;
@@ -66,6 +68,7 @@ export function TocSidebar({
   headings,
   activeHeadingId,
   collapsed,
+  width,
   onToggleCollapsed,
   onJumpToHeading,
   t,
@@ -128,7 +131,8 @@ export function TocSidebar({
     <nav
       ref={navRef}
       aria-label={t.tocTitle}
-      className="flex-shrink-0 w-52 h-full overflow-y-auto border-r border-outline-variant bg-surface-container-low py-3"
+      style={width !== undefined ? { width } : undefined}
+      className="flex-shrink-0 h-full overflow-y-auto border-r border-outline-variant bg-surface-container-low py-3"
     >
       <div className="flex items-center justify-between px-2.5 pb-2">
         <span className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-widest text-on-surface-muted">
