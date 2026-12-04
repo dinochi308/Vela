@@ -72,24 +72,29 @@ function suppressTransitionsForOneFrame(): void {
    t=1200ms while the snow still covers the screen, the overlay starts fading
    at t=2400ms and is removed at t=3000ms (total ~3.0s).
 
-   Refinements (2026-12-04): 1) gust rhythm — the front advances in 3 waves
-   (surge–drift–surge) via multi-stop keyframes; 2) wavy front — an inline SVG
-   <mask> with a 2-3 crest wavy edge (feGaussianBlur 40) replaces the 240px
+   Refinements (2026-12-04): 1) near-uniform front speed — multi-stop
+   keyframes give ±7% micro-variation instead of the stall-then-sprint gust
+   profile; 2) wavy front — an inline SVG
+   <mask> with a 2-3 crest wavy edge (feGaussianBlur 96) replaces the 240px
    linear feather on ::view-transition-new(root); 3) a white mist trail rides
-   the front and a top-edge snow drift grows in — both pure overlay DOM, the
-   VT mask is untouched by them. */
+   the front (dark->light only) — pure overlay DOM, the VT mask is untouched
+   by it. The top-edge snow drift (R1) was removed in R2.1: live A/B showed
+   its 14px white silhouette read as a plain white strip at the very top on
+   both directions, which the master rejected. */
 let snowOverlayActive = false;
 
 interface SnowOverlayParts {
-  readonly trail: HTMLDivElement;
-  readonly drift: HTMLDivElement;
+  // Trail is created only for dark->light switches (prev === 'dark'): the
+  // white mist band over the freshly revealed dark surface on light->dark
+  // reads as a gray veil, so there the flakes + wavy front carry the feel.
+  readonly trail: HTMLDivElement | null;
   readonly wavePath: SVGPathElement | null;
 }
 
 /** Builds the wavy-front SVG <mask> (refine direction 2). The white area ends
     in a 2-3 crest wave (random phase, 40-60px height) starting just above the
-    top edge; feGaussianBlur(130) feathers it in place of the old 240px linear
-    band. The path is translated with the same gust keyframes as --vela-snow-y
+    top edge; feGaussianBlur(96) feathers it in place of the old 240px linear
+    band. The path is translated with the same gust keyframes as the trail
     (attached in the christmas branch) so the front stays in lockstep. */
 function spawnWaveMaskSvg(): SVGPathElement | null {
   const w = window.innerWidth;
@@ -100,12 +105,12 @@ function spawnWaveMaskSvg(): SVGPathElement | null {
 
   // Anchors alternate crest / trough; each crest is jittered independently so
   // the front looks organic. The whole edge sits ~290-360px above the top
-  // edge so the blurred (σ=130) front's 2σ tail stays off-screen at t=0.
+  // edge so the blurred (σ=96) front's 2σ tail stays off-screen at t=0.
   const anchors: Array<{ x: number; y: number }> = [];
   for (let i = 0; i <= segCount; i++) {
     const isCrest = (i % 2 === 0) === crestStart;
     const x = (i / segCount) * w;
-    const crestY = -300 + Math.random() * 10; // -300..-290, blur tail (2σ≈260px) stays off-screen at t=0
+    const crestY = -300 + Math.random() * 10; // -300..-290, blur tail (2σ≈192px) stays off-screen at t=0
     const y = isCrest ? crestY : crestY - 40 - Math.random() * 20; // 40-60px 波高
     anchors.push({ x, y });
   }
@@ -117,7 +122,7 @@ function spawnWaveMaskSvg(): SVGPathElement | null {
   // put above the front instead of the whole screen behaving like a sliding
   // 300px window (which reverted the top to the old theme from ~1630ms on).
   // The taller bbox also makes the -40%/180% filter region give >=3σ vertical
-  // padding for σ=130, removing the blur-tail hard clip at bbox+124px.
+  // padding for σ=96, removing the blur-tail hard clip at bbox+124px.
   const dx = (w / segCount) * 0.45;
   let d = `M 0 -2600 L 0 ${anchors[0].y.toFixed(1)}`;
   for (let i = 1; i < anchors.length; i++) {
@@ -141,7 +146,13 @@ function spawnWaveMaskSvg(): SVGPathElement | null {
   filter.setAttribute('width', '180%');
   filter.setAttribute('height', '180%');
   const blur = window.document.createElementNS('http://www.w3.org/2000/svg', 'feGaussianBlur');
-  blur.setAttribute('stdDeviation', '130');
+  // R2: σ reduced 130 -> 96. CDP trace during a live switch showed Paint/
+  // RasterTask events at a steady ~2 per frame across the whole 2200ms sweep —
+  // the blurred mask IS re-rasterized every frame under pure translation, so
+  // the σ130 full-screen blur is a standing per-frame cost. 96 narrows the
+  // gradient band to ≈290-300px (still far wider than the original 160px) in
+  // exchange for cheaper per-frame rasterization.
+  blur.setAttribute('stdDeviation', '96');
   filter.appendChild(blur);
 
   const mask = window.document.createElementNS('http://www.w3.org/2000/svg', 'mask');
@@ -197,34 +208,22 @@ function spawnSnowOverlay(prev: ThemeMode): SnowOverlayParts {
 
   // Snow trail (refine direction 3a): a full-width white mist band with a
   // solid top edge and a feathered bottom that rides the moving front —
-  // animated with the same WAAPI parameters as --vela-snow-y (attached in the
-  // christmas branch below so all parts share the gust keyframes).
-  const trail = window.document.createElement('div');
-  trail.className = 'vela-snow-trail';
-  overlay.appendChild(trail);
-
-  // Top snow drift (refine direction 3b): a white silhouette pinned to the
-  // top edge (10-14px, wavy bottom edge via rounded bumps) that grows downward
-  // (scaleY 0 -> 1, transform-origin top) as the front sweeps past. In light
-  // mode a 0.5px warm-gray drop shadow keeps it readable on the cream
-  // background — same rule as the flakes' outline.
-  const drift = window.document.createElement('div');
-  drift.className = 'vela-snow-drift';
-  const BUMP_COUNT = 9;
-  const seg = 100 / BUMP_COUNT;
-  for (let i = 0; i < BUMP_COUNT; i++) {
-    const bump = window.document.createElement('span');
-    bump.className = 'vela-snow-drift-bump';
-    bump.style.left = `${i * seg - 2}%`;
-    bump.style.width = `${seg + 4}%`;
-    bump.style.height = `${Math.round(8 + Math.random() * 6)}px`;
-    drift.appendChild(bump);
+  // animated with the same WAAPI parameters as the front (attached in the
+  // christmas branch below so all parts share the keyframes). Created only
+  // when prev === 'dark' (dark->light switch): on light->dark the white
+  // mist would sit on the freshly revealed dark surface as a gray veil.
+  const trail =
+    prev === 'dark' ? window.document.createElement('div') : null;
+  if (trail) {
+    trail.className = 'vela-snow-trail';
+    overlay.appendChild(trail);
   }
-  drift.style.filter =
-    prev === 'light'
-      ? 'blur(2px) drop-shadow(0 0.6px 0.6px rgba(74, 68, 56, 0.8))'
-      : 'blur(2px)';
-  overlay.appendChild(drift);
+
+  // Top snow drift (refine direction 3b) REMOVED in R2.1: its 14px white
+  // silhouette pinned to the window top read as a plain white strip at the
+  // very top on both switch directions (master feedback; live A/B attribution
+  // in after-r2/notrail-diagnose*.png — hiding the drift removes the strip).
+  // The snow feel at the top edge is carried by the flakes alone.
 
   // Wavy front mask (refine direction 2): lives directly on <body> (not in
   // the overlay) so the overlay's fade-out opacity can never dim the mask
@@ -243,7 +242,7 @@ function spawnSnowOverlay(prev: ThemeMode): SnowOverlayParts {
     snowOverlayActive = false;
   }, 3000);
 
-  return { trail, drift, wavePath };
+  return { trail, wavePath };
 }
 
 function resolveRippleOrigin(event?: ThemeTransitionEvent): { x: number; y: number } {
@@ -405,7 +404,6 @@ export function usePreferences(): {
         snowOverlayActive = true;
         const parts = spawnSnowOverlay(themeRef.current); // t=0: snow and VT start together
         root.classList.add('vela-snow-swap');
-        root.style.setProperty('--vela-snow-y', '0px');
         try {
           // t=0: the snow front pushes down from the top edge over 2200ms,
           // linear — the front tracks the flakes' linear fall so each screen
@@ -422,48 +420,67 @@ export function usePreferences(): {
 
           transition.ready
             .then(() => {
-              // Gust rhythm (refine direction 1): instead of one linear push,
-              // the front advances in 3 waves — each surge covers a large span
-              // then briefly drifts (0 → 30% → 36% → 68% → 74% → end). WAAPI
-              // interpolates each segment linearly, producing the
-              // surge–drift–surge rhythm; total duration is unchanged and the
-              // end value innerHeight + 560px keeps the σ=130 feather tail
-              // (2σ ≈ 260px below the front base) fully out of the viewport.
-              // fill: 'forwards' holds it after 2200ms — without it
-              // --vela-snow-y would snap back to 0px, making the mask fully
-              // transparent between animation end and pseudo-tree teardown
-              // (the same one-frame old-theme flash fixed on the ripple).
+              // VT keepalive: the captured pseudo-tree is torn down as soon as
+              // no animation targets its pseudo-elements — with only the UA
+              // default group animation left, transition.finished would fire
+              // around 250-600ms and the progressive mask reveal would be cut
+              // off mid-sweep (verified in R2: the screen jumped light->dark
+              // at ~600ms without this). A visually inert opacity 1->1
+              // animation on ::view-transition-new(root) holds the tree open
+              // for the full 2200ms sweep. It replaces the retired
+              // --vela-snow-y animation, whose real job was this keepalive —
+              // motion is carried entirely by the path/trail transform
+              // animations on real elements.
+              // fill: 'forwards' holds the final state after 2200ms — without
+              // it the animation would end and the mask could go fully
+              // transparent for the frames between animation end and
+              // pseudo-tree teardown (the same one-frame old-theme flash
+              // fixed on the ripple).
+              snowAnimation = root.animate(
+                { opacity: [1, 1] },
+                {
+                  duration: 2200,
+                  easing: 'linear',
+                  fill: 'forwards',
+                  pseudoElement: '::view-transition-new(root)',
+                }
+              );
+              // Near-uniform front speed with slight micro-variation (R2):
+              // the 6 keyframes cover endY fractions 0.185 / 0.20 / 0.195 /
+              // 0.205 / 0.215 — adjacent segment speeds differ by ±7%, which
+              // the eye cannot read as a stall, while the front avoids a
+              // mechanical constant velocity. The old 3-wave gust profile
+              // ([0, 0.3, 0.36, 0.68, 0.74] × viewH) alternated 614 px/s
+              // surges with 123 px/s near-stops and a ~3× cruise final
+              // segment (visible stall-then-sprint). The end value
+              // innerHeight + 560px keeps the σ=96 feather tail
+              // (2σ ≈ 192px below the front base) fully out of the viewport.
+              // fill: 'forwards' holds the front off-screen after 2200ms —
+              // without it the transform would snap back to 0px between
+              // animation end and pseudo-tree teardown, making the mask
+              // fully transparent (the same one-frame old-theme flash fixed
+              // on the ripple).
               const viewH = window.innerHeight;
-              const gustY = [0, 0.3, 0.36, 0.68, 0.74].map((f) => Math.round(viewH * f));
               const endY = viewH + 560;
-              // Registered <length> custom property: bare lengths are valid here.
-              const frontVarKeys = [...gustY, endY].map((v) => `${v}px`);
+              const gustY = [0, 0.185, 0.385, 0.58, 0.785].map((f) => Math.round(endY * f));
               // CSS transform: values must be transform functions — bare
               // lengths would be silently dropped from the keyframes.
-              const frontKeys = frontVarKeys.map((v) => `translateY(${v})`);
+              const frontKeys = [...gustY, endY].map((v) => `translateY(${v}px)`);
               // The 320px trail rides the front: translateY = front - 320px
               // puts the band's solid top edge inside the revealed area and
               // its feathered bottom exactly on the mask's transparent line.
               const trailKeys = [...gustY, endY].map((v) => `translateY(${v - 320}px)`);
               const common = { duration: 2200, easing: 'linear', fill: 'forwards' } as const;
 
-              snowAnimation = root.animate(
-                { '--vela-snow-y': frontVarKeys },
-                { ...common, pseudoElement: '::view-transition-new(root)' }
-              );
               // Wavy front (refine direction 2): the SVG mask path gets the
-              // same gust keyframes so the wavy edge moves in lockstep with
-              // the front value the trail and mask share.
+              // same keyframes as the trail so the wavy edge moves in
+              // lockstep with it.
               if (parts.wavePath) {
                 parts.wavePath.animate({ transform: frontKeys }, common);
               }
-              parts.trail.animate({ transform: trailKeys }, common);
-              // Top drift (refine direction 3b): grows downward with an
-              // ease-out settle, independent of the front position.
-              parts.drift.animate(
-                [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }],
-                { duration: 2200, easing: 'ease-out', fill: 'forwards' }
-              );
+              if (parts.trail) {
+                parts.trail.animate({ transform: trailKeys }, common);
+              }
             })
             .catch(() => {
               // Fallback silently if transition is skipped
@@ -474,15 +491,15 @@ export function usePreferences(): {
             })
             .finally(() => {
               root.classList.remove('vela-snow-swap');
-              // Only the pseudo-element animation is cancelled: its fill
-              // state would otherwise linger across repeated toggles (the
-              // captured pseudo-tree is gone at this point). The wave path,
-              // trail and drift animations must NOT be cancelled — their
-              // fill: 'forwards' end state keeps the front off-screen, the
-              // trail below the viewport and the drift grown until the
+              // Only the keepalive animation on the pseudo-element is
+              // cancelled: its fill state would otherwise linger across
+              // repeated toggles (the captured pseudo-tree is gone at this
+              // point). The wave path and trail animations must NOT be
+              // cancelled — their fill: 'forwards' end state keeps the front
+              // off-screen and the trail below the viewport until the
               // overlay (and its SVG) are removed at t=3000ms; cancelling
-              // earlier would snap the trail back to the top edge while the
-              // overlay is still fading out.
+              // earlier would snap the trail back to the top edge
+              // while the overlay is still fading out.
               snowAnimation?.cancel();
               snowAnimation = null;
             });
@@ -553,15 +570,15 @@ export function usePreferences(): {
 
         transition.ready
           .then(() => {
-            // Feathered circular mask reveal: radius ends at maxRadius + 120px
-            // so the 120px feather band fully exits the screen. Ease-out makes
-            // the covered area grow steadily from the click moment.
+            // Hard-edged circular mask reveal: radius ends at maxRadius + 2px
+            // so the 1.5px anti-aliased rim fully exits the screen. Ease-out
+            // makes the covered area grow steadily from the click moment.
             // fill: 'forwards' holds the final radius after the animation ends;
             // without it --vela-wipe-r would snap back to the 0px initial value,
             // making the mask fully transparent for the frames between animation
             // end and pseudo-tree teardown — a one-frame flash of the old theme.
             wipeAnimation = root.animate(
-              { '--vela-wipe-r': ['0px', `${maxRadius + 120}px`] },
+              { '--vela-wipe-r': ['0px', `${maxRadius + 2}px`] },
               {
                 duration: 950,
                 easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)',
