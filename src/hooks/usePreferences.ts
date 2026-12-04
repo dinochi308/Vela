@@ -77,16 +77,17 @@ function suppressTransitionsForOneFrame(): void {
    profile; 2) wavy front — an inline SVG
    <mask> with a 2-3 crest wavy edge (feGaussianBlur 96) replaces the 240px
    linear feather on ::view-transition-new(root); 3) a white mist trail rides
-   the front (dark->light only) and a top-edge snow drift grows in — both
-   pure overlay DOM, the VT mask is untouched by them. */
+   the front (dark->light only) — pure overlay DOM, the VT mask is untouched
+   by it. The top-edge snow drift (R1) was removed in R2.1: live A/B showed
+   its 14px white silhouette read as a plain white strip at the very top on
+   both directions, which the master rejected. */
 let snowOverlayActive = false;
 
 interface SnowOverlayParts {
   // Trail is created only for dark->light switches (prev === 'dark'): the
   // white mist band over the freshly revealed dark surface on light->dark
-  // reads as a gray veil, so there flakes + top drift carry the snow feel.
+  // reads as a gray veil, so there the flakes + wavy front carry the feel.
   readonly trail: HTMLDivElement | null;
-  readonly drift: HTMLDivElement;
   readonly wavePath: SVGPathElement | null;
 }
 
@@ -218,28 +219,11 @@ function spawnSnowOverlay(prev: ThemeMode): SnowOverlayParts {
     overlay.appendChild(trail);
   }
 
-  // Top snow drift (refine direction 3b): a white silhouette pinned to the
-  // top edge (10-14px, wavy bottom edge via rounded bumps) that grows downward
-  // (scaleY 0 -> 1, transform-origin top) as the front sweeps past. In light
-  // mode a 0.5px warm-gray drop shadow keeps it readable on the cream
-  // background — same rule as the flakes' outline.
-  const drift = window.document.createElement('div');
-  drift.className = 'vela-snow-drift';
-  const BUMP_COUNT = 9;
-  const seg = 100 / BUMP_COUNT;
-  for (let i = 0; i < BUMP_COUNT; i++) {
-    const bump = window.document.createElement('span');
-    bump.className = 'vela-snow-drift-bump';
-    bump.style.left = `${i * seg - 2}%`;
-    bump.style.width = `${seg + 4}%`;
-    bump.style.height = `${Math.round(8 + Math.random() * 6)}px`;
-    drift.appendChild(bump);
-  }
-  drift.style.filter =
-    prev === 'light'
-      ? 'blur(2px) drop-shadow(0 0.6px 0.6px rgba(74, 68, 56, 0.8))'
-      : 'blur(2px)';
-  overlay.appendChild(drift);
+  // Top snow drift (refine direction 3b) REMOVED in R2.1: its 14px white
+  // silhouette pinned to the window top read as a plain white strip at the
+  // very top on both switch directions (master feedback; live A/B attribution
+  // in after-r2/notrail-diagnose*.png — hiding the drift removes the strip).
+  // The snow feel at the top edge is carried by the flakes alone.
 
   // Wavy front mask (refine direction 2): lives directly on <body> (not in
   // the overlay) so the overlay's fade-out opacity can never dim the mask
@@ -258,7 +242,7 @@ function spawnSnowOverlay(prev: ThemeMode): SnowOverlayParts {
     snowOverlayActive = false;
   }, 3000);
 
-  return { trail, drift, wavePath };
+  return { trail, wavePath };
 }
 
 function resolveRippleOrigin(event?: ThemeTransitionEvent): { x: number; y: number } {
@@ -445,7 +429,7 @@ export function usePreferences(): {
               // animation on ::view-transition-new(root) holds the tree open
               // for the full 2200ms sweep. It replaces the retired
               // --vela-snow-y animation, whose real job was this keepalive —
-              // motion is carried entirely by the path/trail/drift transform
+              // motion is carried entirely by the path/trail transform
               // animations on real elements.
               // fill: 'forwards' holds the final state after 2200ms — without
               // it the animation would end and the mask could go fully
@@ -497,12 +481,6 @@ export function usePreferences(): {
               if (parts.trail) {
                 parts.trail.animate({ transform: trailKeys }, common);
               }
-              // Top drift (refine direction 3b): grows downward with an
-              // ease-out settle, independent of the front position.
-              parts.drift.animate(
-                [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }],
-                { duration: 2200, easing: 'ease-out', fill: 'forwards' }
-              );
             })
             .catch(() => {
               // Fallback silently if transition is skipped
@@ -516,11 +494,11 @@ export function usePreferences(): {
               // Only the keepalive animation on the pseudo-element is
               // cancelled: its fill state would otherwise linger across
               // repeated toggles (the captured pseudo-tree is gone at this
-              // point). The wave path, trail and drift animations must NOT be
+              // point). The wave path and trail animations must NOT be
               // cancelled — their fill: 'forwards' end state keeps the front
-              // off-screen, the trail below the viewport and the drift grown
-              // until the overlay (and its SVG) are removed at t=3000ms;
-              // cancelling earlier would snap the trail back to the top edge
+              // off-screen and the trail below the viewport until the
+              // overlay (and its SVG) are removed at t=3000ms; cancelling
+              // earlier would snap the trail back to the top edge
               // while the overlay is still fading out.
               snowAnimation?.cancel();
               snowAnimation = null;
