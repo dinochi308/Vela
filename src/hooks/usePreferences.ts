@@ -334,6 +334,11 @@ export function usePreferences(): {
         Math.max(y, window.innerHeight - y)
       );
 
+      // Write the circle origin before startViewTransition so the mask's
+      // var(--vela-wipe-x/y) is already in place when transition.ready fires.
+      root.style.setProperty('--vela-wipe-x', `${x}px`);
+      root.style.setProperty('--vela-wipe-y', `${y}px`);
+
       root.classList.add('theme-switching');
       void window.getComputedStyle(root).backgroundColor;
 
@@ -351,16 +356,14 @@ export function usePreferences(): {
 
         transition.ready
           .then(() => {
+            // Feathered circular mask reveal: radius ends at maxRadius + 120px
+            // so the 120px feather band fully exits the screen. Ease-out makes
+            // the covered area grow steadily from the click moment.
             root.animate(
-              {
-                clipPath: [
-                  `circle(0px at ${x}px ${y}px)`,
-                  `circle(${maxRadius}px at ${x}px ${y}px)`,
-                ],
-              },
+              { '--vela-wipe-r': ['0px', `${maxRadius + 120}px`] },
               {
                 duration: 950,
-                easing: 'cubic-bezier(0.45, 0, 0.25, 1)',
+                easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)',
                 pseudoElement: '::view-transition-new(root)',
               }
             );

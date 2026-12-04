@@ -2,6 +2,14 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Registered so WAAPI can animate --vela-wipe-r on ::view-transition-new(root)
+   (progressive ripple theme switch; Chromium/Electron supported) */
+@property --vela-wipe-r {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
 /* ==========================================================================
    VELA v6 PRESENTATION LAYER DESIGN TOKENS
    data-style: (Default: Studio) | "paper" | "mono" | "terminal" | "christmas"
@@ -438,20 +446,33 @@ html.dark[data-style='christmas'] {
   }
 }
 
-/* View Transitions API: Circular Ripple Theme Switch (all styles except CRT
-   and the christmas snow cross-fade, which keeps the default blend) */
-html:not(.vela-crt):not(.vela-snow-swap) ::view-transition-old(root),
-html:not(.vela-crt):not(.vela-snow-swap) ::view-transition-new(root) {
+/* View Transitions API: Progressive Ripple Theme Switch (all styles except CRT
+   and the christmas snow cross-fade, which keeps the default blend).
+   New snapshot sits on top, revealed through a feathered circular mask driven
+   by --vela-wipe-r (animated via WAAPI in usePreferences.ts): the spreading
+   edge is a fixed 120px soft gradient band, so revealed area shows the new
+   colors immediately with no hard rim and no end-of-animation flip.
+   NOTE: selector must be compound (:root...::view-transition-*) — Chromium
+   does not match descendant combinators on the ::view-transition pseudo tree,
+   so a `html:not(...) ::view-transition-*` selector silently never applies. */
+:root:not(.vela-crt):not(.vela-snow-swap)::view-transition-old(root),
+:root:not(.vela-crt):not(.vela-snow-swap)::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
 
-html:not(.vela-crt):not(.vela-snow-swap) ::view-transition-old(root) {
+:root:not(.vela-crt):not(.vela-snow-swap)::view-transition-old(root) {
   z-index: 1;
 }
 
-html:not(.vela-crt):not(.vela-snow-swap) ::view-transition-new(root) {
+:root:not(.vela-crt):not(.vela-snow-swap)::view-transition-new(root) {
   z-index: 2;
+  mask-image: radial-gradient(
+    circle at var(--vela-wipe-x, 50%) var(--vela-wipe-y, 50%),
+    #000 calc(var(--vela-wipe-r) - 120px),
+    transparent var(--vela-wipe-r)
+  );
+  mask-repeat: no-repeat;
 }
 
 /* CRT power-off/on (terminal style only): old frame collapses to a bright
