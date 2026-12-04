@@ -13,7 +13,7 @@ const WHATS_NEW_LOCK_TTL_MS = 5000;
  * the dialog once again. Bump this string when the built-in changelog entry
  * for the current version is revised.
  */
-export const WHATS_NEW_CONTENT_REVISION = '2026-12-04';
+export const WHATS_NEW_CONTENT_REVISION = '2026-12-04-final';
 const SEEN_REVISION_SEPARATOR = '#';
 
 export interface StorageLike {
@@ -52,7 +52,7 @@ export function compareVersions(a: string, b: string): number {
 /**
  * Splits a stored seen value into its version and optional content revision.
  * Legacy values ('2.0.0') have revision === null; current values are
- * '2.0.0#2026-12-04'.
+ * '2.0.0#2026-12-04-final'.
  */
 export function parseSeenWhatsNewValue(
   seen: string | null
