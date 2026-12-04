@@ -4,10 +4,10 @@
 
 export const BUILT_IN_CHANGELOG: Readonly<Record<string, string>> = {
   '2.0.0': [
-    'Vela 2.0.0 全新架構（Tauri）：啟動更快、安裝檔從 113MB 縮小到約 3MB。',
-    '支援 Markdown 檔案關聯、單實例開檔、最近開啟清單。',
-    '新增自動更新檢查（只提示，不自動安裝）。',
-    '介面與 1.x 相同：五種風格、目錄導航、表格排序與 CSV 匯出。',
+    '新增 Christmas 聖誕風格：淺色走奶油雪白配聖誕紅、深色走冬夜松紅，切換風格時有落雪轉場（雪線推進、陣風節奏）。',
+    '風格調整：移除 Swiss，保留 Studio（預設）、Paper、Mono、Terminal、Christmas 五種；舊的 Swiss 偏好會自動換成 Studio。',
+    '目錄側欄可拖曳調整寬度（180–480px、寬度會記住、雙擊還原預設）。',
+    '主題切換轉場：波紋改為 950ms 硬邊揭開，Terminal CRT 背景固定黑。',
   ].join('\n'),
 };
 

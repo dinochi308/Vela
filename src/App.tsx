@@ -25,6 +25,7 @@ import {
   markWhatsNewShown,
   readSeenWhatsNewVersion,
   shouldShowWhatsNew,
+  WHATS_NEW_CONTENT_REVISION,
 } from './utils/whatsNew';
 import { pickActiveHeading } from './utils/toc';
 import {
@@ -321,7 +322,7 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
     try {
       const seen = readSeenWhatsNewVersion(window.localStorage);
       if (
-        shouldShowWhatsNew(seen, current) &&
+        shouldShowWhatsNew(seen, current, WHATS_NEW_CONTENT_REVISION) &&
         acquireWhatsNewLock(window.localStorage, current, Date.now())
       ) {
         setWhatsNewVersion(current);
@@ -333,7 +334,7 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
 
   const closeWhatsNew = useCallback(() => {
     try {
-      markWhatsNewShown(window.localStorage, __APP_VERSION__);
+      markWhatsNewShown(window.localStorage, __APP_VERSION__, WHATS_NEW_CONTENT_REVISION);
     } catch {
       // Ignore storage errors
     }

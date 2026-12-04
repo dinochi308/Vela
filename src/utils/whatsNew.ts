@@ -7,6 +7,15 @@ export const WHATS_NEW_SEEN_KEY = 'vela.whats-new.seen-version';
 export const WHATS_NEW_LOCK_KEY = 'vela.whats-new.lock';
 const WHATS_NEW_LOCK_TTL_MS = 5000;
 
+/**
+ * Content revision of the current build's What's New text. Same app version
+ * with a changed revision (or a legacy seen value without a revision) shows
+ * the dialog once again. Bump this string when the built-in changelog entry
+ * for the current version is revised.
+ */
+export const WHATS_NEW_CONTENT_REVISION = '2026-12-04';
+const SEEN_REVISION_SEPARATOR = '#';
+
 export interface StorageLike {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -41,16 +50,41 @@ export function compareVersions(a: string, b: string): number {
 }
 
 /**
+ * Splits a stored seen value into its version and optional content revision.
+ * Legacy values ('2.0.0') have revision === null; current values are
+ * '2.0.0#2026-12-04'.
+ */
+export function parseSeenWhatsNewValue(
+  seen: string | null
+): { version: string; revision: string | null } {
+  if (!seen) return { version: '', revision: null };
+  const idx = seen.indexOf(SEEN_REVISION_SEPARATOR);
+  if (idx === -1) return { version: seen.trim(), revision: null };
+  return {
+    version: seen.slice(0, idx).trim(),
+    revision: seen.slice(idx + SEEN_REVISION_SEPARATOR.length),
+  };
+}
+
+/**
  * Shows the dialog when the app version is newer than the stored
- * "already shown" version (or nothing is stored yet). Unknown stored
- * versions never block a newer current version.
+ * "already shown" version (or nothing is stored yet). Same version with a
+ * different content revision — including legacy values with no revision —
+ * also shows. Unknown stored versions never block a newer current version.
  */
 export function shouldShowWhatsNew(
   seenVersion: string | null,
-  currentVersion: string
+  currentVersion: string,
+  contentRevision: string = ''
 ): boolean {
-  if (!seenVersion) return true;
-  return compareVersions(currentVersion, seenVersion) > 0;
+  const parsed = parseSeenWhatsNewValue(seenVersion);
+  if (!parsed.version) return true;
+  const cmp = compareVersions(currentVersion, parsed.version);
+  if (cmp > 0) return true;
+  if (cmp < 0) return false;
+  // Same version: legacy value (no revision) or a different revision shows
+  // the revised content once; the matching revision hides it.
+  return parsed.revision !== contentRevision;
 }
 
 export function readSeenWhatsNewVersion(storage: StorageLike): string | null {
@@ -61,9 +95,16 @@ export function readSeenWhatsNewVersion(storage: StorageLike): string | null {
   }
 }
 
-export function markWhatsNewShown(storage: StorageLike, version: string): void {
+export function markWhatsNewShown(
+  storage: StorageLike,
+  version: string,
+  contentRevision: string = ''
+): void {
   try {
-    storage.setItem(WHATS_NEW_SEEN_KEY, version);
+    storage.setItem(
+      WHATS_NEW_SEEN_KEY,
+      contentRevision ? `${version}${SEEN_REVISION_SEPARATOR}${contentRevision}` : version
+    );
     storage.removeItem(WHATS_NEW_LOCK_KEY);
   } catch {
     // Storage unavailable — dialog may re-show next launch; harmless.
