@@ -111,8 +111,15 @@ function spawnWaveMaskSvg(): SVGPathElement | null {
   }
 
   // Cubic chain with horizontal tangents at every anchor = smooth wave.
+  // The white area's top edge sits at -2600 (designer-approved v3 fix): deep
+  // enough that even at the gust end (endY = viewH+560) it stays far above the
+  // mask region top (-400), so the reveal is cumulative — the new color stays
+  // put above the front instead of the whole screen behaving like a sliding
+  // 300px window (which reverted the top to the old theme from ~1630ms on).
+  // The taller bbox also makes the -40%/180% filter region give >=3σ vertical
+  // padding for σ=130, removing the blur-tail hard clip at bbox+124px.
   const dx = (w / segCount) * 0.45;
-  let d = `M 0 -600 L 0 ${anchors[0].y.toFixed(1)}`;
+  let d = `M 0 -2600 L 0 ${anchors[0].y.toFixed(1)}`;
   for (let i = 1; i < anchors.length; i++) {
     const a = anchors[i - 1];
     const b = anchors[i];
@@ -120,7 +127,7 @@ function spawnWaveMaskSvg(): SVGPathElement | null {
       1
     )} ${b.y.toFixed(1)}, ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
   }
-  d += ` L ${w} -600 Z`;
+  d += ` L ${w} -2600 Z`;
 
   const svg = window.document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('class', 'vela-snow-wave-svg');
