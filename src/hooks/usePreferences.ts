@@ -181,20 +181,24 @@ function spawnSnowOverlay(prev: ThemeMode): SnowOverlayParts {
   const overlay = window.document.createElement('div');
   overlay.className = 'vela-snow-overlay';
 
-  // Particle style is directional (2026-12-04 master request: "我的拐杖糖只要
-  // 淺色轉暗色，暗色轉淺色保留原本雪花的樣式"):
-  // - light->dark (prev === 'light'): candy-cane SVG particles — 16 falling
+  // Particle style is directional (2026-12-04 master correction: "兩個相反了" —
+  // the 0acda0b direction was inverted, swapped back):
+  // - dark->light (prev === 'dark'): candy-cane SVG particles — 16 falling
   //   particles with identical --dur/--sway/--delay/--opacity and the same CSS
   //   keyframes; each cane is a J-hook SVG stroked in three layers along one
   //   path: 1) a warm-gray outline underlay so the white body stays readable
-  //   on the cream light theme, 2) a white base stroke, 3) red stripes via
-  //   stroke-dasharray (butt caps = clean candy bands). A per-cane random
-  //   tilt and random stripe phase keep the swarm from looking stamped.
-  // - dark->light (prev === 'dark'): the original ❄ text glyph restored
-  //   (pure white, 14-30px, no text-stroke — the light-bg outline never
-  //   applies in this direction since the outgoing frame is dark).
+  //   on the cream light theme it lands on, 2) a white base stroke, 3) red
+  //   stripes via stroke-dasharray (butt caps = clean candy bands). A per-cane
+  //   random tilt and random stripe phase keep the swarm from looking stamped.
+  //   Stripe red stays #C93A40: the front reveals the light theme from the
+  //   top, so the canes spend most of the fall over the cream surface, where
+  //   the brighter red reads best; the darker #B3282D would go muddy over the
+  //   still-dark lower half early in the sweep.
+  // - light->dark (prev === 'light'): the original ❄ text glyph restored
+  //   (pure white, 14-30px, no text-stroke — white reads directly on the
+  //   freshly revealed dark surface).
   const SVG_NS = 'http://www.w3.org/2000/svg';
-  const isLightToDark = prev === 'light';
+  const isDarkToLight = prev === 'dark';
   const CANE_D =
     'M 5.5 31 L 5.5 12 C 5.5 5.8 9.2 3.4 12.2 3.4 C 15.2 3.4 17 5.4 17 8.2 L 17 10.5';
   const addCaneLayer = (
@@ -229,7 +233,7 @@ function spawnSnowOverlay(prev: ThemeMode): SnowOverlayParts {
     flake.style.setProperty('--delay', `${Math.round(Math.random() * 400)}ms`);
 
     const glyph = window.document.createElement('span');
-    if (isLightToDark) {
+    if (isDarkToLight) {
       // Candy-cane SVG particle. 16-30px tall so the J-hook stays
       // recognizable at the smallest size too.
       const caneH = 16 + Math.random() * 14;
@@ -250,8 +254,8 @@ function spawnSnowOverlay(prev: ThemeMode): SnowOverlayParts {
       addCaneLayer(cane, '#C93A40', 7.2, [4.4, 4.4], Math.random() * 8.8);
       glyph.appendChild(cane);
     } else {
-      // Original snowflake glyph (pre-b4cd855): pure white ❄, random
-      // 14-30px, no text-stroke on this direction.
+      // Original snowflake glyph: pure white ❄, random 14-30px, no
+      // text-stroke — white reads directly on the newly darkened surface.
       glyph.textContent = '❄';
       glyph.style.color = '#FFFFFF';
       glyph.style.fontSize = `${Math.round(14 + Math.random() * 16)}px`;
