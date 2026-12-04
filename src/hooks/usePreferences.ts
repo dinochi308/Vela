@@ -88,7 +88,7 @@ interface SnowOverlayParts {
 
 /** Builds the wavy-front SVG <mask> (refine direction 2). The white area ends
     in a 2-3 crest wave (random phase, 40-60px height) starting just above the
-    top edge; feGaussianBlur(40) feathers it in place of the old 240px linear
+    top edge; feGaussianBlur(130) feathers it in place of the old 240px linear
     band. The path is translated with the same gust keyframes as --vela-snow-y
     (attached in the christmas branch) so the front stays in lockstep. */
 function spawnWaveMaskSvg(): SVGPathElement | null {
@@ -99,13 +99,13 @@ function spawnWaveMaskSvg(): SVGPathElement | null {
   const crestStart = Math.random() < 0.5; // random phase: crest or trough first
 
   // Anchors alternate crest / trough; each crest is jittered independently so
-  // the front looks organic. The whole edge sits 40-140px above the top edge
-  // so the blurred (σ=40) front reveals nothing at t=0.
+  // the front looks organic. The whole edge sits ~290-360px above the top
+  // edge so the blurred (σ=130) front's 2σ tail stays off-screen at t=0.
   const anchors: Array<{ x: number; y: number }> = [];
   for (let i = 0; i <= segCount; i++) {
     const isCrest = (i % 2 === 0) === crestStart;
     const x = (i / segCount) * w;
-    const crestY = -80 + Math.random() * 10; // -80..-70, off-screen at t=0
+    const crestY = -300 + Math.random() * 10; // -300..-290, blur tail (2σ≈260px) stays off-screen at t=0
     const y = isCrest ? crestY : crestY - 40 - Math.random() * 20; // 40-60px 波高
     anchors.push({ x, y });
   }
@@ -129,12 +129,12 @@ function spawnWaveMaskSvg(): SVGPathElement | null {
   const defs = window.document.createElementNS('http://www.w3.org/2000/svg', 'defs');
   const filter = window.document.createElementNS('http://www.w3.org/2000/svg', 'filter');
   filter.setAttribute('id', 'vela-snow-wave-blur');
-  filter.setAttribute('x', '-20%');
-  filter.setAttribute('y', '-20%');
-  filter.setAttribute('width', '140%');
-  filter.setAttribute('height', '140%');
+  filter.setAttribute('x', '-40%');
+  filter.setAttribute('y', '-40%');
+  filter.setAttribute('width', '180%');
+  filter.setAttribute('height', '180%');
   const blur = window.document.createElementNS('http://www.w3.org/2000/svg', 'feGaussianBlur');
-  blur.setAttribute('stdDeviation', '40');
+  blur.setAttribute('stdDeviation', '130');
   filter.appendChild(blur);
 
   const mask = window.document.createElementNS('http://www.w3.org/2000/svg', 'mask');
@@ -419,25 +419,25 @@ export function usePreferences(): {
               // the front advances in 3 waves — each surge covers a large span
               // then briefly drifts (0 → 30% → 36% → 68% → 74% → end). WAAPI
               // interpolates each segment linearly, producing the
-              // surge–drift–surge rhythm; total duration and the end value
-              // innerHeight + 240px are unchanged (the 240px feather band
-              // still fully exits the bottom edge).
+              // surge–drift–surge rhythm; total duration is unchanged and the
+              // end value innerHeight + 560px keeps the σ=130 feather tail
+              // (2σ ≈ 260px below the front base) fully out of the viewport.
               // fill: 'forwards' holds it after 2200ms — without it
               // --vela-snow-y would snap back to 0px, making the mask fully
               // transparent between animation end and pseudo-tree teardown
               // (the same one-frame old-theme flash fixed on the ripple).
               const viewH = window.innerHeight;
               const gustY = [0, 0.3, 0.36, 0.68, 0.74].map((f) => Math.round(viewH * f));
-              const endY = viewH + 240;
+              const endY = viewH + 560;
               // Registered <length> custom property: bare lengths are valid here.
               const frontVarKeys = [...gustY, endY].map((v) => `${v}px`);
               // CSS transform: values must be transform functions — bare
               // lengths would be silently dropped from the keyframes.
               const frontKeys = frontVarKeys.map((v) => `translateY(${v})`);
-              // The 180px trail rides the front: translateY = front - 180px
+              // The 320px trail rides the front: translateY = front - 320px
               // puts the band's solid top edge inside the revealed area and
               // its feathered bottom exactly on the mask's transparent line.
-              const trailKeys = [...gustY, endY].map((v) => `translateY(${v - 180}px)`);
+              const trailKeys = [...gustY, endY].map((v) => `translateY(${v - 320}px)`);
               const common = { duration: 2200, easing: 'linear', fill: 'forwards' } as const;
 
               snowAnimation = root.animate(

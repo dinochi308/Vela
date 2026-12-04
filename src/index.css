@@ -581,15 +581,15 @@ html.vela-crt::view-transition-new(root) {
 
 /* Snow-trail mist band (refine direction 3a): solid white top edge feathering
    down, rides the moving front via WAAPI translateY (same keyframes as
-   --vela-snow-y, offset by -180px so the band straddles the mask edge).
+   --vela-snow-y, offset by -320px so the band straddles the mask edge).
    Pure overlay — the VT mask is untouched by it. */
 .vela-snow-trail {
   position: absolute;
   top: 0;
   left: 0;
   width: 100%;
-  height: 180px;
-  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0));
+  height: 320px;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
   will-change: transform;
 }
 
