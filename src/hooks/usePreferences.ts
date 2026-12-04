@@ -354,17 +354,24 @@ export function usePreferences(): {
           }
         });
 
+        let wipeAnimation: Animation | null = null;
+
         transition.ready
           .then(() => {
             // Feathered circular mask reveal: radius ends at maxRadius + 120px
             // so the 120px feather band fully exits the screen. Ease-out makes
             // the covered area grow steadily from the click moment.
-            root.animate(
+            // fill: 'forwards' holds the final radius after the animation ends;
+            // without it --vela-wipe-r would snap back to the 0px initial value,
+            // making the mask fully transparent for the frames between animation
+            // end and pseudo-tree teardown — a one-frame flash of the old theme.
+            wipeAnimation = root.animate(
               { '--vela-wipe-r': ['0px', `${maxRadius + 120}px`] },
               {
                 duration: 950,
                 easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)',
                 pseudoElement: '::view-transition-new(root)',
+                fill: 'forwards',
               }
             );
           })
@@ -378,6 +385,10 @@ export function usePreferences(): {
           })
           .finally(() => {
             root.classList.remove('theme-switching');
+            // The captured pseudo-tree is gone at this point; drop the retained
+            // fill state so nothing lingers across repeated toggles.
+            wipeAnimation?.cancel();
+            wipeAnimation = null;
           });
       } catch {
         root.classList.remove('theme-switching');
