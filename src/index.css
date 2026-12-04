@@ -10,6 +10,15 @@
   initial-value: 0px;
 }
 
+/* Registered for the christmas snow-front transition: WAAPI animates
+   --vela-snow-y on ::view-transition-new(root) (same technique as the ripple;
+   the two are mutually exclusive via the vela-snow-swap / :not() selectors) */
+@property --vela-snow-y {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
 /* ==========================================================================
    VELA v6 PRESENTATION LAYER DESIGN TOKENS
    data-style: (Default: Studio) | "paper" | "mono" | "terminal" | "christmas"
@@ -471,6 +480,33 @@ html.dark[data-style='christmas'] {
     circle at var(--vela-wipe-x, 50%) var(--vela-wipe-y, 50%),
     #000 calc(var(--vela-wipe-r) - 120px),
     transparent var(--vela-wipe-r)
+  );
+  mask-repeat: no-repeat;
+}
+
+/* Snow-front theme switch (christmas style only, while vela-snow-swap is up):
+   same progressive-reveal technique as the ripple trio above, with a
+   top-to-bottom feathered front instead of a circle. New colors push down
+   from the top edge as the snow falls; the front is a fixed 240px soft band
+   (softer than the ripple's 120px — the snow curtain is more diffuse).
+   Without this trio the snow VT would fall back to the UA default dissolve.
+   Mutually exclusive with the ripple mask (vela-snow-swap vs :not() selectors). */
+:root.vela-snow-swap::view-transition-old(root),
+:root.vela-snow-swap::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+:root.vela-snow-swap::view-transition-old(root) {
+  z-index: 1;
+}
+
+:root.vela-snow-swap::view-transition-new(root) {
+  z-index: 2;
+  mask-image: linear-gradient(
+    to bottom,
+    #000 calc(var(--vela-snow-y) - 240px),
+    transparent var(--vela-snow-y)
   );
   mask-repeat: no-repeat;
 }

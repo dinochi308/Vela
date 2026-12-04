@@ -263,39 +263,65 @@ export function usePreferences(): {
         return;
       }
 
-      // Christmas style: snow-fall overlay, default View Transition cross-fade
-      // underneath (no custom animation). Requests while an overlay is live are
-      // ignored (mutex).
+      // Christmas style: snow-fall overlay with a progressive snow-front
+      // reveal — same technique as the ripple, but a top-to-bottom feathered
+      // linear mask (240px band) sweeps down in sync with the falling snow.
+      // Requests while an overlay is live are ignored (mutex).
       if (stylePresetRef.current === 'christmas') {
         if (snowOverlayActive) return;
         snowOverlayActive = true;
-        spawnSnowOverlay(themeRef.current);
-        window.setTimeout(() => {
-          root.classList.add('vela-snow-swap');
-          try {
-            // Default cross-fade (~300ms): the theme flips under the falling
-            // snow without a custom animation.
-            const transition = doc.startViewTransition(() => {
-              flushSync(() => setThemeState(next));
-              if (next === 'dark') {
-                root.classList.add('dark');
-              } else {
-                root.classList.remove('dark');
-              }
+        spawnSnowOverlay(themeRef.current); // t=0: snow and VT start together
+        root.classList.add('vela-snow-swap');
+        root.style.setProperty('--vela-snow-y', '0px');
+        try {
+          // t=0: the snow front pushes down from the top edge over 2200ms,
+          // linear — the front tracks the flakes' linear fall so each screen
+          // region changes color exactly as the snow passes it.
+          const transition = doc.startViewTransition(() => {
+            flushSync(() => setThemeState(next));
+            if (next === 'dark') {
+              root.classList.add('dark');
+            } else {
+              root.classList.remove('dark');
+            }
+          });
+          let snowAnimation: Animation | null = null;
+
+          transition.ready
+            .then(() => {
+              // Final value innerHeight + 240px: the 240px feather band fully
+              // exits the bottom edge so the whole screen ends in the new theme.
+              // fill: 'forwards' holds it after 2200ms — without it
+              // --vela-snow-y would snap back to 0px, making the mask fully
+              // transparent between animation end and pseudo-tree teardown
+              // (the same one-frame old-theme flash fixed on the ripple).
+              snowAnimation = root.animate(
+                { '--vela-snow-y': ['0px', `${window.innerHeight + 240}px`] },
+                {
+                  duration: 2200,
+                  easing: 'linear',
+                  pseudoElement: '::view-transition-new(root)',
+                  fill: 'forwards',
+                }
+              );
+            })
+            .catch(() => {
+              // Fallback silently if transition is skipped
             });
-            transition.finished
-              .catch(() => {
-                // Ensure cleanup even when transition aborts
-              })
-              .finally(() => {
-                root.classList.remove('vela-snow-swap');
-              });
-          } catch {
-            root.classList.remove('vela-snow-swap');
-            suppressTransitionsForOneFrame();
-            setThemeState(next);
-          }
-        }, 1200);
+          transition.finished
+            .catch(() => {
+              // Ensure cleanup even when transition aborts
+            })
+            .finally(() => {
+              root.classList.remove('vela-snow-swap');
+              snowAnimation?.cancel();
+              snowAnimation = null;
+            });
+        } catch {
+          root.classList.remove('vela-snow-swap');
+          suppressTransitionsForOneFrame();
+          setThemeState(next);
+        }
         return;
       }
 
