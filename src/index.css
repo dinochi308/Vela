@@ -2,92 +2,25 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Registered so WAAPI can animate --vela-wipe-r on ::view-transition-new(root)
+   (progressive ripple theme switch; Chromium/Electron supported) */
+@property --vela-wipe-r {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
 /* ==========================================================================
-   VELA v4 PRESENTATION LAYER DESIGN TOKENS
-   data-style: "swiss" (Default) | "studio" | "paper" | "mono" | "terminal"
+   VELA v6 PRESENTATION LAYER DESIGN TOKENS
+   data-style: (Default: Studio) | "paper" | "mono" | "terminal" | "christmas"
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
-   STYLE 1 (DEFAULT): SWISS — 俐落格線 · 冰晶青
-   Light: #FFFFFF / #F1F5F9 Draft Paper | Accent: #0369A1 (fg #FFFFFF)
-   Dark:  #0F1115 / #0B0D10 Slate Grid  | Accent: #38BDF8 (fg #07141F)
-   Zero shadows, 4px geometric radius, crisp 1px structural lines
-   -------------------------------------------------------------------------- */
-:root,
-html[data-style='swiss'] {
-  color-scheme: light;
-  --radius-ui: 0.25rem;
-  --radius-panel: 0.25rem;
-  --color-surface: 255 255 255;
-  --color-surface-dim: 241 245 249;
-  --color-surface-container-low: 248 250 252;
-  --color-surface-container: 241 245 249;
-  --color-surface-container-high: 233 239 246;
-  --color-surface-container-highest: 226 232 240;
-  --color-surface-variant: 233 239 246;
-  --color-on-surface: 15 23 42;
-  --color-on-surface-variant: 41 53 72;
-  --color-on-surface-muted: 71 85 105;
-  --color-outline: 148 163 184;
-  --color-outline-variant: 203 213 225;
-  --color-accent: 3 105 161;
-  --color-accent-hover: 7 89 133;
-  --color-accent-foreground: 255 255 255;
-  --color-accent-tint: rgba(3, 105, 161, 0.1);
-  --color-primary-btn: 3 105 161;
-  --color-primary-btn-hover: 7 89 133;
-  --color-primary-btn-fg: 255 255 255;
-  --color-heading-1: 15 23 42;
-  --color-heading-2: 30 41 59;
-  --color-heading-3: 51 65 85;
-  --color-status-stable: 4 120 87;
-  --color-status-review: 180 83 9;
-  --color-status-draft: 71 85 105;
-  --color-status-error: 220 38 38;
-  --color-inline-code-bg: rgba(15, 23, 42, 0.055);
-  --color-inline-code-fg: 15 23 42;
-}
-
-html.dark,
-html.dark[data-style='swiss'] {
-  color-scheme: dark;
-  --radius-ui: 0.25rem;
-  --radius-panel: 0.25rem;
-  --color-surface: 15 17 21;
-  --color-surface-dim: 11 13 16;
-  --color-surface-container-low: 21 24 30;
-  --color-surface-container: 27 31 39;
-  --color-surface-container-high: 32 37 47;
-  --color-surface-container-highest: 36 41 51;
-  --color-surface-variant: 32 37 47;
-  --color-on-surface: 244 246 248;
-  --color-on-surface-variant: 213 220 228;
-  --color-on-surface-muted: 146 156 169;
-  --color-outline: 59 67 82;
-  --color-outline-variant: 39 45 56;
-  --color-accent: 56 189 248;
-  --color-accent-hover: 125 211 252;
-  --color-accent-foreground: 7 20 31;
-  --color-accent-tint: rgba(56, 189, 248, 0.14);
-  --color-primary-btn: 56 189 248;
-  --color-primary-btn-hover: 125 211 252;
-  --color-primary-btn-fg: 7 20 31;
-  --color-heading-1: 244 246 248;
-  --color-heading-2: 229 235 242;
-  --color-heading-3: 213 220 228;
-  --color-status-stable: 52 211 153;
-  --color-status-review: 245 158 11;
-  --color-status-draft: 146 156 169;
-  --color-status-error: 248 113 113;
-  --color-inline-code-bg: rgba(244, 246, 248, 0.08);
-  --color-inline-code-fg: 244 246 248;
-}
-
-/* --------------------------------------------------------------------------
-   STYLE 2: STUDIO — 靜謐石墨 · 高對比
+   STYLE 1 (DEFAULT): STUDIO — 靜謐石墨 · 高對比
    Light: #FFFFFF / #ECEFF3 | Accent: #0369A1
    Dark:  #111316 / #0D0F12 | Primary Btn: #EEF2F6 (#111316) | Accent: #38BDF8
    -------------------------------------------------------------------------- */
+:root,
 html[data-style='studio'] {
   color-scheme: light;
   --radius-ui: 0.375rem;
@@ -122,6 +55,7 @@ html[data-style='studio'] {
   --color-inline-code-fg: 17 20 24;
 }
 
+html.dark,
 html.dark[data-style='studio'] {
   color-scheme: dark;
   --radius-ui: 0.375rem;
@@ -158,75 +92,75 @@ html.dark[data-style='studio'] {
 
 /* --------------------------------------------------------------------------
    STYLE 3: PAPER — 暖紙書房 · 三線表
-   Light: #FAF9F6 / #ECEAE3 Cotton Paper | Accent: #1D4ED8 (Zero Purple)
-   Dark:  #161614 / #111110 Warm Stone   | Btn: #1D4ED8 | Text Accent: #60A5FA
+   Light: #FAF9F6 / #ECEAE3 羊皮暖紙 | Accent: #A0522D 赭石 (fg #FFFFFF)
+   Dark:  #161614 / #111110 夜讀燈罩   | Accent: #D98E4A 暖琥珀 (fg #201409)
    -------------------------------------------------------------------------- */
 html[data-style='paper'] {
   color-scheme: light;
   --radius-ui: 0.375rem;
   --radius-panel: 0.5rem;
-  --color-surface: 250 249 246;
-  --color-surface-dim: 236 234 227;
-  --color-surface-container-low: 244 242 236;
-  --color-surface-container: 239 236 229;
-  --color-surface-container-high: 231 228 220;
-  --color-surface-container-highest: 223 220 211;
-  --color-surface-variant: 231 228 220;
-  --color-on-surface: 26 25 23;
-  --color-on-surface-variant: 51 49 45;
-  --color-on-surface-muted: 87 83 78;
-  --color-outline: 200 195 184;
-  --color-outline-variant: 228 224 214;
-  --color-accent: 29 78 216;
-  --color-accent-hover: 30 64 175;
-  --color-accent-foreground: 255 255 255;
-  --color-accent-tint: rgba(29, 78, 216, 0.09);
-  --color-primary-btn: 29 78 216;
-  --color-primary-btn-hover: 30 64 175;
-  --color-primary-btn-fg: 255 255 255;
-  --color-heading-1: 26 25 23;
-  --color-heading-2: 41 39 36;
-  --color-heading-3: 51 49 45;
+  --color-surface: 250 249 246;              /* #FAF9F6 */
+  --color-surface-dim: 236 234 227;          /* #ECEAE3 */
+  --color-surface-container-low: 242 240 233; /* #F2F0E9 */
+  --color-surface-container: 237 235 227;    /* #EDEBE3 */
+  --color-surface-container-high: 228 225 216; /* #E4E1D8 */
+  --color-surface-container-highest: 218 214 203; /* #DAD6CB */
+  --color-surface-variant: 228 225 216;
+  --color-on-surface: 28 25 23;              /* #1C1917 */
+  --color-on-surface-variant: 55 51 46;      /* #37332E */
+  --color-on-surface-muted: 107 100 90;      /* #6B645A */
+  --color-outline: 185 176 162;              /* #B9B0A2 */
+  --color-outline-variant: 219 213 200;      /* #DBD5C8 */
+  --color-accent: 160 82 45;                 /* #A0522D 赭石 */
+  --color-accent-hover: 138 69 37;           /* #8A4525 */
+  --color-accent-foreground: 255 255 255;    /* #FFFFFF */
+  --color-accent-tint: rgba(160, 82, 45, 0.09);
+  --color-primary-btn: 160 82 45;            /* #A0522D */
+  --color-primary-btn-hover: 138 69 37;      /* #8A4525 */
+  --color-primary-btn-fg: 255 255 255;       /* #FFFFFF */
+  --color-heading-1: 74 52 33;               /* #4A3421 暖褐 */
+  --color-heading-2: 38 35 25;               /* #262319 */
+  --color-heading-3: 55 51 46;               /* #37332E */
   --color-status-stable: 4 120 87;
   --color-status-review: 161 66 10;
   --color-status-draft: 87 83 78;
   --color-status-error: 220 38 38;
-  --color-inline-code-bg: rgba(29, 78, 216, 0.075);
-  --color-inline-code-fg: 30 64 175;
+  --color-inline-code-bg: rgba(160, 82, 45, 0.08);
+  --color-inline-code-fg: 138 69 37;         /* #8A4525 */
 }
 
 html.dark[data-style='paper'] {
   color-scheme: dark;
   --radius-ui: 0.375rem;
   --radius-panel: 0.5rem;
-  --color-surface: 22 22 20;
-  --color-surface-dim: 17 17 16;
-  --color-surface-container-low: 28 28 25;
-  --color-surface-container: 33 33 30;
-  --color-surface-container-high: 38 37 34;
-  --color-surface-container-highest: 43 42 38;
-  --color-surface-variant: 38 37 34;
-  --color-on-surface: 244 242 238;
-  --color-on-surface-variant: 221 218 211;
-  --color-on-surface-muted: 160 156 147;
-  --color-outline: 64 62 56;
-  --color-outline-variant: 43 42 38;
-  --color-accent: 96 165 250;
-  --color-accent-hover: 147 197 253;
-  --color-accent-foreground: 255 255 255;
-  --color-accent-tint: rgba(29, 78, 216, 0.22);
-  --color-primary-btn: 29 78 216;
-  --color-primary-btn-hover: 37 99 235;
-  --color-primary-btn-fg: 255 255 255;
-  --color-heading-1: 244 242 238;
-  --color-heading-2: 235 232 225;
-  --color-heading-3: 221 218 211;
+  --color-surface: 22 22 20;                 /* #161614 */
+  --color-surface-dim: 17 17 16;             /* #111110 */
+  --color-surface-container-low: 27 26 23;   /* #1B1A17 */
+  --color-surface-container: 33 31 27;       /* #211F1B */
+  --color-surface-container-high: 40 37 32;  /* #282520 */
+  --color-surface-container-highest: 48 44 38; /* #302C26 */
+  --color-surface-variant: 40 37 32;
+  --color-on-surface: 237 231 221;           /* #EDE7DD */
+  --color-on-surface-variant: 207 198 184;   /* #CFC6B8 */
+  --color-on-surface-muted: 168 156 140;     /* #A89C8C */
+  --color-outline: 90 81 66;                 /* #5A5142 */
+  --color-outline-variant: 58 53 44;         /* #3A352C */
+  --color-accent: 217 142 74;                /* #D98E4A 暖琥珀 */
+  --color-accent-hover: 227 161 99;          /* #E3A163 */
+  --color-accent-foreground: 32 20 9;        /* #201409 */
+  --color-accent-tint: rgba(217, 142, 74, 0.12);
+  --color-primary-btn: 217 142 74;           /* #D98E4A */
+  --color-primary-btn-hover: 227 161 99;     /* #E3A163 */
+  --color-primary-btn-fg: 32 20 9;           /* #201409 */
+  --color-heading-1: 227 185 111;            /* #E3B96F 羊皮金 */
+  --color-heading-2: 237 231 221;            /* #EDE7DD */
+  --color-heading-3: 207 198 184;            /* #CFC6B8 */
   --color-status-stable: 74 222 128;
   --color-status-review: 251 191 36;
   --color-status-draft: 160 156 147;
   --color-status-error: 248 113 113;
-  --color-inline-code-bg: rgba(96, 165, 250, 0.12);
-  --color-inline-code-fg: 147 197 253;
+  --color-inline-code-bg: rgba(217, 142, 74, 0.10);
+  --color-inline-code-fg: 227 185 111;       /* #E3B96F */
 }
 
 /* --------------------------------------------------------------------------
@@ -376,6 +310,86 @@ html.dark[data-style='terminal'] {
   --color-inline-code-fg: 74 222 128;
 }
 
+/* --------------------------------------------------------------------------
+   STYLE 6: CHRISTMAS — 奶油雪白·糖霜紅 (Light L1) · 冬夜松紅 (Dark D1)
+   Light: #FDFBF7 warm cream snow | Accent: #B3282D (fg #FFFFFF) | Btn: #B3282D
+   Dark:  #0D1410 pine night green-black | Accent: #E0565C holly red (fg #1A0D0E) | Btn: #B3282D
+   4px UI radius, red-green dual-lead festive palette, snow-fall theme switch
+   --------------------------------------------------------------------------
+   v6 tokens per christmas-theme-proposal.md §4 (D1/L1 tables, contrast-checked)
+   -------------------------------------------------------------------------- */
+html[data-style='christmas'] {
+  color-scheme: light;
+  --radius-ui: 0.25rem;
+  --radius-panel: 0.5rem;
+  /* L1 奶油雪白·糖霜紅: warm cream snow surfaces, christmas red leads */
+  --color-surface: 253 251 247;              /* #FDFBF7 */
+  --color-surface-dim: 241 237 227;          /* #F1EDE3 */
+  --color-surface-container-low: 250 247 240; /* #FAF7F0 */
+  --color-surface-container: 245 241 232;    /* #F5F1E8 */
+  --color-surface-container-high: 239 234 224; /* #EFEAE0 */
+  --color-surface-container-highest: 232 226 214; /* #E8E2D6 */
+  --color-surface-variant: 239 234 224;
+  --color-on-surface: 35 32 27;              /* #23201B (15.7:1) */
+  --color-on-surface-variant: 74 68 56;      /* #4A4438 (~10:1) */
+  --color-on-surface-muted: 110 103 89;      /* #6E6759 (5.4:1) */
+  --color-outline: 168 160 141;              /* #A8A08D */
+  --color-outline-variant: 220 213 198;      /* #DCD5C6 */
+  --color-accent: 179 40 45;                 /* #B3282D christmas red (6.2:1) */
+  --color-accent-hover: 153 34 38;           /* #992226 */
+  --color-accent-foreground: 255 255 255;    /* #FFFFFF */
+  --color-accent-tint: rgba(179, 40, 45, 0.1);
+  --color-primary-btn: 179 40 45;            /* #B3282D (6.4:1) */
+  --color-primary-btn-hover: 153 34 38;      /* #992226 */
+  --color-primary-btn-fg: 255 255 255;       /* #FFFFFF */
+  --color-heading-1: 168 36 41;              /* #A82429 christmas red (6.9:1) */
+  --color-heading-2: 36 64 47;               /* #24402F pine green (11.0:1) */
+  --color-heading-3: 74 68 56;               /* #4A4438 (~9:1) */
+  --color-status-stable: 47 107 60;          /* #2F6B3C */
+  --color-status-review: 180 83 9;           /* #B45309 */
+  --color-status-draft: 110 103 89;          /* #6E6759 */
+  --color-status-error: 192 41 41;           /* #C02929 */
+  --color-inline-code-bg: rgba(179, 40, 45, 0.06);
+  --color-inline-code-fg: 142 31 35;         /* #8E1F23 (8.6:1) */
+  --xmas-hat: #B3282D;                       /* r2 hat body = L1 accent */
+}
+
+html.dark[data-style='christmas'] {
+  color-scheme: dark;
+  --radius-ui: 0.25rem;
+  --radius-panel: 0.5rem;
+  /* D1 冬夜松紅: pine-night green-black base, holly red + bright winter green dual lead */
+  --color-surface: 13 20 16;                 /* #0D1410 */
+  --color-surface-dim: 9 15 11;              /* #090F0B */
+  --color-surface-container-low: 18 26 21;   /* #121A15 */
+  --color-surface-container: 23 33 26;       /* #17211A */
+  --color-surface-container-high: 29 42 32;  /* #1D2A20 */
+  --color-surface-container-highest: 36 51 39; /* #243327 */
+  --color-surface-variant: 29 42 32;
+  --color-on-surface: 234 242 235;           /* #EAF2EB */
+  --color-on-surface-variant: 207 220 210;   /* #CFDCD2 */
+  --color-on-surface-muted: 154 174 160;     /* #9AAEA0 (7.9:1) */
+  --color-outline: 61 82 69;                 /* #3D5245 */
+  --color-outline-variant: 39 54 44;         /* #27362C */
+  --color-accent: 224 86 92;                 /* #E0565C holly red (5.2:1) */
+  --color-accent-hover: 233 110 115;         /* #E96E73 */
+  --color-accent-foreground: 26 13 14;       /* #1A0D0E */
+  --color-accent-tint: rgba(224, 86, 92, 0.14);
+  --color-primary-btn: 179 40 45;            /* #B3282D (6.4:1) */
+  --color-primary-btn-hover: 153 34 38;      /* #992226 */
+  --color-primary-btn-fg: 255 255 255;       /* #FFFFFF */
+  --color-heading-1: 224 86 92;              /* #E0565C (5.0:1, large-text AA) */
+  --color-heading-2: 234 242 235;            /* #EAF2EB */
+  --color-heading-3: 156 217 176;            /* #9CD9B0 bright winter green (11.5:1) */
+  --color-status-stable: 125 223 156;        /* #7DDF9C */
+  --color-status-review: 232 180 76;         /* #E8B44C */
+  --color-status-draft: 154 174 160;         /* #9AAEA0 */
+  --color-status-error: 255 138 128;         /* #FF8A80 */
+  --color-inline-code-bg: rgba(224, 86, 92, 0.1);
+  --color-inline-code-fg: 240 166 170;       /* #F0A6AA (9.6:1) */
+  --xmas-hat: #C93A40;                       /* r2 hat body = D1 holly red step */
+}
+
 /* ==========================================================================
    BASE LAYER: FOCUS, SCROLLBARS, VIEW TRANSITIONS, STYLE-SPECIFIC OVERRIDES
    ========================================================================== */
@@ -423,7 +437,6 @@ html.dark[data-style='terminal'] {
     background: rgba(var(--color-on-surface-muted), 0.58);
   }
 
-  html[data-style='swiss'] ::-webkit-scrollbar-thumb,
   html[data-style='mono'] ::-webkit-scrollbar-thumb {
     border-radius: 2px;
   }
@@ -433,20 +446,226 @@ html.dark[data-style='terminal'] {
   }
 }
 
-/* View Transitions API: Circular Ripple Theme Switch */
-::view-transition-old(root),
-::view-transition-new(root) {
+/* View Transitions API: Progressive Ripple Theme Switch (all styles except CRT
+   and the christmas snow cross-fade, which keeps the default blend).
+   New snapshot sits on top, revealed through a hard-edged circular mask driven
+   by --vela-wipe-r (animated via WAAPI in usePreferences.ts): the spreading
+   edge is a 1.5px anti-aliased rim (not 0px — a zero-width stop pair would
+   stair-step around the circumference), so revealed area shows the new colors
+   immediately with no feather band and no end-of-animation flip.
+   NOTE: selector must be compound (:root...::view-transition-*) — Chromium
+   does not match descendant combinators on the ::view-transition pseudo tree,
+   so a `html:not(...) ::view-transition-*` selector silently never applies. */
+:root:not(.vela-crt):not(.vela-snow-swap)::view-transition-old(root),
+:root:not(.vela-crt):not(.vela-snow-swap)::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
 
-::view-transition-old(root) {
+:root:not(.vela-crt):not(.vela-snow-swap)::view-transition-old(root) {
   z-index: 1;
 }
 
-::view-transition-new(root) {
+:root:not(.vela-crt):not(.vela-snow-swap)::view-transition-new(root) {
+  z-index: 2;
+  mask-image: radial-gradient(
+    circle at var(--vela-wipe-x, 50%) var(--vela-wipe-y, 50%),
+    #000 calc(var(--vela-wipe-r) - 1.5px),
+    transparent var(--vela-wipe-r)
+  );
+  mask-repeat: no-repeat;
+}
+
+/* Snow-front theme switch (christmas style only, while vela-snow-swap is up):
+   same progressive-reveal technique as the ripple trio above, with a
+   top-to-bottom feathered front instead of a circle. New colors push down
+   from the top edge as the snow falls; the front edge is a 2-3 crest wavy
+   line (refine direction 2) — an SVG <mask> (#vela-snow-wave, generated per
+   switch in usePreferences.ts, feGaussianBlur 96 feathers it) replaces the
+   old 240px linear-gradient soft band. The mask content is translated by a
+   WAAPI transform animation sharing the gust keyframes of the front.
+   Without this trio the snow VT would fall back to the UA default dissolve.
+   Mutually exclusive with the ripple mask (vela-snow-swap vs :not() selectors). */
+:root.vela-snow-swap::view-transition-old(root),
+:root.vela-snow-swap::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+:root.vela-snow-swap::view-transition-old(root) {
+  z-index: 1;
+}
+
+:root.vela-snow-swap::view-transition-new(root) {
+  z-index: 2;
+  mask-image: url(#vela-snow-wave);
+  mask-repeat: no-repeat;
+}
+
+/* CRT power-off/on (terminal style only): old frame collapses to a bright
+   horizontal line then a dot (0-300ms); new frame expands from the dot
+   (300-620ms). brightness fakes phosphor afterglow — no glow/shadow.
+   Backdrop is FIXED BLACK in both theme directions (plasma TV: the screen
+   collapses to black, then the new frame lights up from black). The black is
+   painted on the ::view-transition box itself so it exists only while the
+   captured pseudo-tree lives — nothing left to flip back after teardown. */
+html.vela-crt::view-transition {
+  background-color: #000;
+}
+
+html.vela-crt::view-transition-old(root) {
+  animation: vela-crt-collapse 300ms cubic-bezier(0.7, 0, 0.84, 0) forwards;
   z-index: 2;
 }
+
+html.vela-crt::view-transition-new(root) {
+  animation: vela-crt-expand 320ms cubic-bezier(0.16, 1, 0.3, 1) 300ms both;
+  z-index: 1;
+}
+
+@keyframes vela-crt-collapse {
+  0%   { transform: scale(1, 1);        filter: brightness(1);   opacity: 1; }
+  55%  { transform: scale(1.002, 0.008); filter: brightness(2.6); opacity: 1; }
+  85%  { transform: scale(0.004, 0.008); filter: brightness(3.2); opacity: 1; }
+  100% { transform: scale(0.002, 0.006); filter: brightness(4);   opacity: 0; }
+}
+
+@keyframes vela-crt-expand {
+  0%   { transform: scale(0.004, 0.006); filter: brightness(3.2); opacity: 1; }
+  45%  { transform: scale(1.002, 0.008); filter: brightness(2.6); opacity: 1; }
+  100% { transform: scale(1, 1);        filter: brightness(1);   opacity: 1; }
+}
+
+/* Snow-fall theme switch overlay (christmas style only) */
+.vela-snow-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  overflow: hidden;
+  transition: opacity 600ms ease;
+}
+
+.vela-snow-overlay.vela-snow-fade {
+  opacity: 0;
+}
+
+.vela-snowflake {
+  position: absolute;
+  top: -6vh;
+  opacity: var(--opacity, 0.8);
+  animation: vela-snow-fall var(--dur, 800ms) cubic-bezier(0.45, 0, 0.8, 0.6) var(--delay, 0ms) forwards;
+}
+
+.vela-snowflake > span {
+  display: inline-block;
+  animation: vela-snow-sway var(--sway, 1600ms) ease-in-out var(--delay, 0ms) infinite;
+}
+
+/* Candy-cane particle (2026-12-04): block display kills the inline baseline
+   gap under the SVG so the cane sits flush inside the falling/swaying span. */
+.vela-snowflake > span > svg.vela-candycane {
+  display: block;
+}
+
+@keyframes vela-snow-fall {
+  to { transform: translateY(112vh); }
+}
+
+@keyframes vela-snow-sway {
+  0%, 100% { transform: translateX(-10px); }
+  50% { transform: translateX(10px); }
+}
+
+/* Snow-trail mist band (refine direction 3a): solid white top edge feathering
+   down, rides the moving front via WAAPI translateY (same keyframes as the
+   front, offset by -320px so the band straddles the mask edge).
+   Created only for dark->light switches (prev === 'dark'): on light->dark the
+   white mist would sit on the freshly revealed dark surface as a gray veil,
+   so there the snow flakes alone carry the snow feel. Pure overlay —
+   the VT mask is untouched by it. */
+.vela-snow-trail {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 320px;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
+  will-change: transform;
+}
+
+/* Top-edge snow drift (refine direction 3b) REMOVED in R2.1: the 14px white
+   silhouette pinned to the window top read as a plain white strip on both
+   switch directions (master feedback: "最上面都會有一條白色的") — live A/B
+   (drift hidden vs baseline) attributed the strip to it, so the element and
+   its rules are gone. Snow feel at the top edge is carried by the flakes. */
+
+/* Wavy-front mask helper (refine direction 2): zero-size fixed SVG that only
+   holds the <mask>/<filter> referenced by ::view-transition-new(root) above. */
+.vela-snow-wave-svg {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+/* --------------------------------------------------------------------------
+   Christmas style details (v6): all reachable only under
+   [data-style='christmas'] — leaving the style restores defaults.
+   Geometry/layout untouched; decoration only.
+   -------------------------------------------------------------------------- */
+
+/* 1) TabBar active tab: candy-cane red/white 45° stripes on the 2px bar */
+html[data-style='christmas'] .vela-tab-active-bar {
+  background-image: repeating-linear-gradient(
+    45deg,
+    #b3282d 0 4px,
+    #ffffff 4px 8px
+  );
+}
+
+html.dark[data-style='christmas'] .vela-tab-active-bar {
+  background-image: repeating-linear-gradient(
+    45deg,
+    #c93a40 0 4px,
+    #ffffff 4px 8px
+  );
+}
+
+/* 2) StatusBar separators: · / | swapped for a snowflake in pure white.
+      Light mode adds a 0.5px warm-gray outline (Chromium text-stroke with a
+      text-shadow fallback) so white stays readable on the cream background.
+      Fixed 14px centered container prevents width jitter. */
+html[data-style='christmas'] .vela-status-sep {
+  font-size: 0;
+  display: inline-block;
+  width: 14px;
+  text-align: center;
+}
+
+html[data-style='christmas'] .vela-status-sep::before {
+  content: '❄';
+  font-size: 12px;
+  line-height: 1;
+  color: #FFFFFF;
+}
+
+html:not(.dark)[data-style='christmas'] .vela-status-sep::before {
+  -webkit-text-stroke: 0.5px rgba(74, 68, 56, 0.85);
+  text-shadow: 0 0 0.5px rgba(74, 68, 56, 0.85);
+}
+
+/* 3) Reading area: pine-green selection highlight (Light 47,93,70 / Dark 125,223,156) */
+html[data-style='christmas'] ::selection {
+  background: rgba(47, 93, 70, 0.14);
+}
+
+html.dark[data-style='christmas'] ::selection {
+  background: rgba(125, 223, 156, 0.16);
+}
+
 
 /* Terminal style global monospace typography & CRT details */
 html[data-style='terminal'],
@@ -630,21 +849,6 @@ html[data-style='terminal'] .vela-inline-code {
   .vela-inline-code {
     white-space: normal;
     word-break: break-word;
-  }
-}
-
-/* Paper (formerly Nordic) 680px prose -> 920px breakout for tables & code blocks (standard width only) */
-.nordic-breakout,
-.paper-breakout {
-  width: 100%;
-}
-
-@media (min-width: 980px) {
-  .nordic-prose-standard .nordic-breakout,
-  .paper-prose-standard .paper-breakout {
-    width: min(920px, calc(100vw - 80px));
-    max-width: 920px;
-    margin-left: calc(50% - min(460px, calc(50vw - 40px)));
   }
 }
 

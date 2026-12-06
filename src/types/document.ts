@@ -59,6 +59,7 @@ export interface DesktopSaveAsResult {
 
 export interface VelaDesktopBridge {
   readonly getInitialFiles: () => Promise<DesktopFilePayload[]>;
+  readonly readFileByPath?: (filePath: string) => Promise<DesktopFilePayload | null>;
   readonly saveFile: (filePath: string, content: string) => Promise<DesktopSaveResult>;
   readonly saveAsFile: (payload: DesktopSaveAsRequest) => Promise<DesktopSaveAsResult>;
   readonly onOpenFile: (cb: (payload: DesktopFilePayload) => void) => () => void;
@@ -85,6 +86,15 @@ export interface OutlineHeading {
   readonly id: string;
   readonly text: string;
   readonly level: 1 | 2 | 3;
+}
+
+export interface RecentFileEntry {
+  /** Absolute path as returned by the desktop bridge. */
+  readonly filePath: string;
+  /** File name shown in the UI (basename of filePath at record time). */
+  readonly name: string;
+  /** Epoch ms of the last successful open. */
+  readonly lastOpenedAt: number;
 }
 
 export interface DocumentStats {

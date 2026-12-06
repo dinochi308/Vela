@@ -7,6 +7,10 @@ const MARKDOWN_SAVE_FILTERS = [
   { name: 'Text Files', extensions: ['txt'] },
 ];
 
+// Reads larger than this are rejected outright so a huge file can never be
+// pulled whole into memory (applies to argv opens and recent-list reopens).
+const DEFAULT_MAX_READ_BYTES = 10 * 1024 * 1024; // 10 MB
+
 function isPlainObject(value) {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
@@ -17,9 +21,42 @@ function isMarkdownPath(p) {
   return (
     lower.endsWith('.md') ||
     lower.endsWith('.markdown') ||
+    lower.endsWith('.mdown') ||
+    lower.endsWith('.mkd') ||
     lower.endsWith('.mdx') ||
     lower.endsWith('.txt')
   );
+}
+
+// Windows double-click / "Open with" launch may pass quoted paths as a single
+// argv entry (e.g. "C:\my docs\note.md"). Strip matching surrounding quotes.
+function stripPathQuotes(p) {
+  if (!p || typeof p !== 'string') return p;
+  const trimmed = p.trim();
+  if (trimmed.length >= 2) {
+    const first = trimmed[0];
+    const last = trimmed[trimmed.length - 1];
+    if ((first === '"' && last === '"') || (first === "'" && last === "'")) {
+      return trimmed.slice(1, -1);
+    }
+  }
+  return trimmed;
+}
+
+// Filters a command-line argv array down to markdown files the user explicitly
+// opened (double-click, "Open with", CLI). A path passed this way is treated
+// as user-authorized for reading. fsLike is injectable for unit tests.
+function filterMarkdownArgv(argv, fsLike) {
+  const fsModule = fsLike || fs;
+  return (argv || []).map(stripPathQuotes).filter((arg) => {
+    if (!arg || arg.startsWith('-')) return false;
+    if (!isMarkdownPath(arg)) return false;
+    try {
+      return fsModule.existsSync(arg) && fsModule.statSync(arg).isFile();
+    } catch {
+      return false;
+    }
+  });
 }
 
 function resolveDefaultSavePath(options, isAllowedPath) {
@@ -40,7 +77,11 @@ function resolveDefaultSavePath(options, isAllowedPath) {
   return fallbackName;
 }
 
-function createFileOps({ fsModule = fs, platform = process.platform } = {}) {
+function createFileOps({
+  fsModule = fs,
+  platform = process.platform,
+  maxReadBytes = DEFAULT_MAX_READ_BYTES,
+} = {}) {
   const isWin32 = platform === 'win32';
   // Normalized absolute paths of files opened or saved-as this session.
   // vela:save-file may only write back to these paths.
@@ -75,6 +116,9 @@ function createFileOps({ fsModule = fs, platform = process.platform } = {}) {
   function readMarkdownPayload(filePath) {
     try {
       const stat = fsModule.statSync(filePath);
+      if (!Number.isFinite(maxReadBytes) || maxReadBytes <= 0 || stat.size > maxReadBytes) {
+        return null;
+      }
       const content = fsModule.readFileSync(filePath, 'utf8');
       registerOpenedPath(filePath);
       return {
@@ -105,7 +149,7 @@ function createFileOps({ fsModule = fs, platform = process.platform } = {}) {
       if (!isMarkdownPath(filePath)) {
         return {
           ok: false,
-          error: 'save rejected: extension must be .md/.markdown/.mdx/.txt',
+          error: 'save rejected: extension must be .md/.markdown/.mdown/.mkd/.mdx/.txt',
         };
       }
       if (!isAllowedSavePath(filePath)) {
@@ -155,7 +199,7 @@ function createFileOps({ fsModule = fs, platform = process.platform } = {}) {
         return {
           ok: false,
           canceled: false,
-          error: 'save-as rejected: extension must be .md/.markdown/.mdx/.txt',
+          error: 'save-as rejected: extension must be .md/.markdown/.mdown/.mkd/.mdx/.txt',
         };
       }
 
@@ -189,7 +233,10 @@ function createFileOps({ fsModule = fs, platform = process.platform } = {}) {
 
 module.exports = {
   MARKDOWN_SAVE_FILTERS,
+  MAX_READ_BYTES: DEFAULT_MAX_READ_BYTES,
   isMarkdownPath,
+  stripPathQuotes,
+  filterMarkdownArgv,
   sanitizeFileName,
   resolveDefaultSavePath,
   createFileOps,

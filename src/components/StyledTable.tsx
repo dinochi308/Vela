@@ -6,6 +6,73 @@ export interface StyledTableProps {
   readonly children?: React.ReactNode;
   readonly stylePreset: StylePreset;
   readonly t: Translations;
+  /**
+   * When present, cells become source-sync editable: click selects a cell,
+   * double-click edits its text in place, and row/column structure ops are
+   * driven from outside (EditableTableBlock). Sorting stays on source order
+   * while editing so cell coordinates match the Markdown source.
+   */
+  readonly editableCells?: TableEditableCells;
+}
+
+export interface TableCellRef {
+  readonly row: number;
+  readonly col: number;
+}
+
+export interface TableEditableCells {
+  readonly activeCell: TableCellRef | null;
+  readonly editingCell: TableCellRef | null;
+  readonly draft: string;
+  readonly onDraftChange: (value: string) => void;
+  readonly onCellClick: (row: number, col: number) => void;
+  readonly onCellDoubleClick: (row: number, col: number) => void;
+  readonly onCellCommit: () => void;
+  readonly onCellCancel: () => void;
+  /** Right-click on a cell: opens the add/delete-column menu at (x, y). */
+  readonly onCellContextMenu: (
+    row: number,
+    col: number,
+    x: number,
+    y: number
+  ) => void;
+}
+
+function isSameCell(
+  a: TableCellRef | null,
+  row: number,
+  col: number
+): boolean {
+  return Boolean(a && a.row === row && a.col === col);
+}
+
+function CellEditor({ cells }: { cells: TableEditableCells }) {
+  return (
+    <input
+      autoFocus
+      type="text"
+      value={cells.draft}
+      data-no-preview-edit="true"
+      onChange={(e) => cells.onDraftChange(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          e.stopPropagation();
+          cells.onCellCommit();
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          cells.onCellCancel();
+        }
+      }}
+      onBlur={() => cells.onCellCommit()}
+      onMouseDown={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
+      onDoubleClick={(e) => e.stopPropagation()}
+      className="w-full min-w-[60px] bg-surface text-on-surface text-xs font-mono px-1 py-0.5 border border-accent focus:outline-none rounded-[3px]"
+    />
+  );
 }
 
 interface ParsedRow {
@@ -134,7 +201,7 @@ function escapeCsvCell(value: string): string {
   return trimmed;
 }
 
-export function StyledTable({ children, stylePreset, t }: StyledTableProps) {
+export function StyledTable({ children, stylePreset, t, editableCells }: StyledTableProps) {
   const [wrapText, setWrapText] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
   const [sortCol, setSortCol] = useState<number | null>(null);
@@ -143,7 +210,6 @@ export function StyledTable({ children, stylePreset, t }: StyledTableProps) {
   const tableRef = useRef<HTMLTableElement>(null);
   const scrollWrapRef = useRef<HTMLDivElement>(null);
 
-  const isSwiss = stylePreset === 'swiss';
   const isPaper = stylePreset === 'paper';
   const isMono = stylePreset === 'mono';
   const isTerminal = stylePreset === 'terminal';
@@ -211,6 +277,7 @@ export function StyledTable({ children, stylePreset, t }: StyledTableProps) {
   }, [children]);
 
   const sortedRows = useMemo(() => {
+    if (editableCells) return bodyRows; // editing keeps source order
     if (sortCol === null || sortDir === null) return bodyRows;
     const factor = sortDir === 'asc' ? 1 : -1;
 
@@ -226,6 +293,8 @@ export function StyledTable({ children, stylePreset, t }: StyledTableProps) {
       return valA.localeCompare(valB, undefined, { numeric: true, sensitivity: 'base' }) * factor;
     });
   }, [bodyRows, sortCol, sortDir]);
+
+  const rowsToRender = editableCells ? bodyRows : sortedRows;
 
   const updateScrollFade = useCallback(() => {
     const el = scrollWrapRef.current;
@@ -306,18 +375,6 @@ export function StyledTable({ children, stylePreset, t }: StyledTableProps) {
         );
       }
 
-      // Swiss: crisp 3px geometric tag + square dot
-      if (isSwiss) {
-        return (
-          <span
-            className={`inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded-[3px] border text-[11px] font-mono font-medium ${badge.bg} ${badge.border} ${badge.text}`}
-          >
-            <span className={`w-[5px] h-[5px] rounded-[1px] ${badge.dot}`} />
-            {rawText.trim()}
-          </span>
-        );
-      }
-
       // Studio & Paper: pill-free quiet text + circular dot
       return (
         <span className="inline-flex items-center gap-1.5 text-[0.94em] text-on-surface-variant">
@@ -335,15 +392,13 @@ export function StyledTable({ children, stylePreset, t }: StyledTableProps) {
       <div
         className={`my-6 overflow-x-auto ${
           isPaper
-            ? 'paper-breakout nordic-breakout border-y-[1.5px] border-on-surface/80'
+            ? 'border-y-[1.5px] border-on-surface/80'
             : `${
                 isTerminal
                   ? 'rounded-none border-outline'
                   : isMono
                     ? 'rounded-[2px] border-outline-variant'
-                    : isSwiss
-                      ? 'rounded-[4px] border-outline-variant'
-                      : 'rounded-lg border-outline-variant'
+                    : 'rounded-lg border-outline-variant'
               } border bg-surface-container-low`
         }`}
       >
@@ -354,10 +409,10 @@ export function StyledTable({ children, stylePreset, t }: StyledTableProps) {
     );
   }
 
-  // Paper: Booktabs editorial three-line table + 920px breakout in standard width
+  // Paper: Booktabs editorial three-line table (v5: no breakout, scrolls in column)
   if (isPaper) {
     return (
-      <div className="my-8 paper-breakout nordic-breakout">
+      <div className="my-8">
         <div className="flex items-center justify-between gap-3 pb-2 text-[11px] font-mono text-on-surface-muted">
           <div className="flex items-center gap-2 min-w-0">
             <span>
@@ -409,7 +464,7 @@ export function StyledTable({ children, stylePreset, t }: StyledTableProps) {
               <thead>
                 <tr className="border-b border-outline">
                   {headers.map((header, idx) => {
-                    const isSorted = sortCol === idx;
+                    const isSorted = !editableCells && sortCol === idx;
                     const alignClass = getAlignClass(headerAligns[idx]);
                     const justifyClass =
                       headerAligns[idx] === 'right'
@@ -417,52 +472,106 @@ export function StyledTable({ children, stylePreset, t }: StyledTableProps) {
                         : headerAligns[idx] === 'center'
                           ? 'justify-center'
                           : 'justify-start';
+                    const activeHeader = Boolean(
+                      editableCells && isSameCell(editableCells.activeCell, 0, idx)
+                    );
+                    const editingHeader = Boolean(
+                      editableCells && isSameCell(editableCells.editingCell, 0, idx)
+                    );
                     return (
                       <th
                         key={idx}
                         scope="col"
-                        onClick={() => handleSort(idx)}
+                        onClick={() =>
+                          editableCells
+                            ? editableCells.onCellClick(0, idx)
+                            : handleSort(idx)
+                        }
+                        onDoubleClick={() => editableCells?.onCellDoubleClick(0, idx)}
+                        onContextMenu={(e) => {
+                          if (!editableCells) return;
+                          e.preventDefault();
+                          editableCells.onCellContextMenu(
+                            0,
+                            idx,
+                            e.clientX,
+                            e.clientY
+                          );
+                        }}
                         className={`py-2.5 px-3 font-body text-[0.86em] font-medium select-none cursor-pointer transition-colors ${alignClass} ${
                           isSorted
                             ? 'text-accent'
                             : 'text-on-surface-muted hover:text-on-surface'
-                        } ${wrapText ? 'whitespace-normal' : 'whitespace-nowrap'}`}
+                        } ${wrapText ? 'whitespace-normal' : 'whitespace-nowrap'} ${
+                          activeHeader ? 'ring-1 ring-inset ring-accent bg-accent-tint/25' : ''
+                        }`}
                       >
-                        <span className={`inline-flex items-center gap-1 ${justifyClass}`}>
-                          <span>{header}</span>
-                          {isSorted && sortDir === 'asc' ? (
-                            <ArrowUp className="w-3 h-3 text-accent" strokeWidth={1.5} />
-                          ) : isSorted && sortDir === 'desc' ? (
-                            <ArrowDown className="w-3 h-3 text-accent" strokeWidth={1.5} />
-                          ) : (
-                            <ArrowUpDown
-                              className="w-3 h-3 text-on-surface-muted/50 opacity-0 group-hover:opacity-100"
-                              strokeWidth={1.5}
-                            />
-                          )}
-                        </span>
+                        {editingHeader ? (
+                          <CellEditor cells={editableCells!} />
+                        ) : (
+                          <span className={`inline-flex items-center gap-1 ${justifyClass}`}>
+                            <span>{header}</span>
+                            {isSorted && sortDir === 'asc' ? (
+                              <ArrowUp className="w-3 h-3 text-accent" strokeWidth={1.5} />
+                            ) : isSorted && sortDir === 'desc' ? (
+                              <ArrowDown className="w-3 h-3 text-accent" strokeWidth={1.5} />
+                            ) : (
+                              <ArrowUpDown
+                                className="w-3 h-3 text-on-surface-muted/50 opacity-0 group-hover:opacity-100"
+                                strokeWidth={1.5}
+                              />
+                            )}
+                          </span>
+                        )}
                       </th>
                     );
                   })}
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant/70">
-                {sortedRows.map((row, rowIdx) => (
+                {rowsToRender.map((row, rowIdx) => (
                   <tr key={rowIdx} className="hover:bg-surface-container-low/80 transition-colors">
                     {row.cells.map((cell, cellIdx) => {
                       const align = row.alignments[cellIdx] ?? headerAligns[cellIdx];
                       const rawText = row.textValues[cellIdx] ?? '';
                       const isNumeric = align === 'right' || parseNumericValue(rawText) !== null;
+                      const activeCell = Boolean(
+                        editableCells && isSameCell(editableCells.activeCell, rowIdx + 1, cellIdx)
+                      );
+                      const editingCell = Boolean(
+                        editableCells && isSameCell(editableCells.editingCell, rowIdx + 1, cellIdx)
+                      );
                       return (
                         <td
                           key={cellIdx}
+                          onClick={() => editableCells?.onCellClick(rowIdx + 1, cellIdx)}
+                          onDoubleClick={() => editableCells?.onCellDoubleClick(rowIdx + 1, cellIdx)}
+                          onContextMenu={(e) => {
+                            if (!editableCells) return;
+                            e.preventDefault();
+                            editableCells.onCellContextMenu(
+                              rowIdx + 1,
+                              cellIdx,
+                              e.clientX,
+                              e.clientY
+                            );
+                          }}
                           className={`py-2.5 px-3 text-on-surface-variant ${getAlignClass(align)} ${
                             cellIdx === 0 ? 'font-mono text-[0.92em] text-on-surface font-medium' : ''
                           } ${isNumeric ? 'font-mono tabular-nums text-[0.92em]' : 'font-body'} ${
                             wrapText ? 'whitespace-normal break-words' : 'whitespace-nowrap'
+                          } ${
+                            editableCells
+                              ? 'cursor-pointer ' +
+                                (activeCell ? 'ring-1 ring-inset ring-accent bg-accent-tint/25' : '')
+                              : ''
                           }`}
                         >
-                          {renderCellContent(cell, rawText)}
+                          {editingCell ? (
+                            <CellEditor cells={editableCells!} />
+                          ) : (
+                            renderCellContent(cell, rawText)
+                          )}
                         </td>
                       );
                     })}
@@ -487,22 +596,18 @@ export function StyledTable({ children, stylePreset, t }: StyledTableProps) {
     );
   }
 
-  // Swiss, Studio, Mono & Terminal
+  // Studio, Mono & Terminal
   const containerRadius = isTerminal
     ? 'rounded-none border-outline'
     : isMono
       ? 'rounded-[2px] border-outline-variant'
-      : isSwiss
-        ? 'rounded-[4px] border-outline-variant'
-        : 'rounded-lg border-outline-variant';
+      : 'rounded-lg border-outline-variant';
 
   const btnRadius = isTerminal
     ? 'rounded-none border border-outline-variant'
     : isMono
       ? 'rounded-[2px]'
-      : isSwiss
-        ? 'rounded-[3px]'
-        : 'rounded';
+      : 'rounded';
 
   return (
     <div
@@ -513,7 +618,7 @@ export function StyledTable({ children, stylePreset, t }: StyledTableProps) {
       {/* Table Utility Toolbar */}
       <div className="flex items-center justify-between gap-3 px-4 py-2 bg-surface-container border-b border-outline-variant">
         <div className="flex items-center gap-2 min-w-0">
-          {!isSwiss && !isTerminal && !isMono && (
+          {!isTerminal && !isMono && (
             <Table2 className="w-3.5 h-3.5 text-on-surface-muted flex-shrink-0" strokeWidth={1.5} />
           )}
           <span className="text-[11px] font-mono text-on-surface-variant whitespace-nowrap">
@@ -522,7 +627,7 @@ export function StyledTable({ children, stylePreset, t }: StyledTableProps) {
           <span className="text-[11px] font-mono text-on-surface-muted tabular-nums whitespace-nowrap">
             {isTerminal
               ? `${bodyRows.length} ROWS x ${headers.length} COLS`
-              : `${bodyRows.length} ${t.rows} ${isSwiss || isMono ? '×' : '·'} ${headers.length} ${t.cols}`}
+              : `${bodyRows.length} ${t.rows} ${isMono ? '×' : '·'} ${headers.length} ${t.cols}`}
           </span>
         </div>
 
@@ -575,13 +680,13 @@ export function StyledTable({ children, stylePreset, t }: StyledTableProps) {
                 className={`${
                   isTerminal
                     ? 'border-b-[3px] border-double border-outline bg-surface-container-low'
-                    : isSwiss || isMono
+                    : isMono
                       ? 'border-b border-outline-variant bg-surface-container-low'
                       : 'border-b border-outline-variant bg-surface-container/60'
                 }`}
               >
                 {headers.map((header, idx) => {
-                  const isSorted = sortCol === idx;
+                  const isSorted = !editableCells && sortCol === idx;
                   const alignClass = getAlignClass(headerAligns[idx]);
                   const justifyClass =
                     headerAligns[idx] === 'right'
@@ -589,14 +694,28 @@ export function StyledTable({ children, stylePreset, t }: StyledTableProps) {
                       : headerAligns[idx] === 'center'
                         ? 'justify-center'
                         : 'justify-start';
+                  const activeHeader = Boolean(
+                    editableCells && isSameCell(editableCells.activeCell, 0, idx)
+                  );
+                  const editingHeader = Boolean(
+                    editableCells && isSameCell(editableCells.editingCell, 0, idx)
+                  );
 
                   return (
                     <th
                       key={idx}
                       scope="col"
-                      onClick={() => handleSort(idx)}
+                      onClick={() =>
+                        editableCells ? editableCells.onCellClick(0, idx) : handleSort(idx)
+                      }
+                      onDoubleClick={() => editableCells?.onCellDoubleClick(0, idx)}
+                      onContextMenu={(e) => {
+                        if (!editableCells) return;
+                        e.preventDefault();
+                        editableCells.onCellContextMenu(0, idx, e.clientX, e.clientY);
+                      }}
                       className={`${
-                        isSwiss || isTerminal || isMono ? 'py-2.5 px-3.5' : 'py-2.5 px-4'
+                        isTerminal || isMono ? 'py-2.5 px-3.5' : 'py-2.5 px-4'
                       } ${
                         isTerminal
                           ? 'font-mono uppercase tracking-wider text-[0.8em]'
@@ -605,27 +724,33 @@ export function StyledTable({ children, stylePreset, t }: StyledTableProps) {
                         isSorted
                           ? 'text-accent bg-accent-tint/50'
                           : 'text-on-surface-muted hover:text-on-surface hover:bg-surface-variant/50'
-                      } ${wrapText ? 'whitespace-normal' : 'whitespace-nowrap'}`}
+                      } ${wrapText ? 'whitespace-normal' : 'whitespace-nowrap'} ${
+                        activeHeader ? 'ring-1 ring-inset ring-accent bg-accent-tint/25' : ''
+                      }`}
                     >
-                      <span className={`inline-flex items-center gap-1.5 ${justifyClass}`}>
-                        <span>{header}</span>
-                        {isTerminal ? (
-                          isSorted ? (
-                            <span className="text-accent text-[0.85em]">
-                              {sortDir === 'asc' ? '▲' : '▼'}
-                            </span>
-                          ) : null
-                        ) : isSorted && sortDir === 'asc' ? (
-                          <ArrowUp className="w-3 h-3 text-accent" strokeWidth={1.5} />
-                        ) : isSorted && sortDir === 'desc' ? (
-                          <ArrowDown className="w-3 h-3 text-accent" strokeWidth={1.5} />
-                        ) : (
-                          <ArrowUpDown
-                            className="w-3 h-3 text-on-surface-muted/50"
-                            strokeWidth={1.5}
-                          />
-                        )}
-                      </span>
+                      {editingHeader ? (
+                        <CellEditor cells={editableCells!} />
+                      ) : (
+                        <span className={`inline-flex items-center gap-1.5 ${justifyClass}`}>
+                          <span>{header}</span>
+                          {isTerminal ? (
+                            isSorted ? (
+                              <span className="text-accent text-[0.85em]">
+                                {sortDir === 'asc' ? '▲' : '▼'}
+                              </span>
+                            ) : null
+                          ) : isSorted && sortDir === 'asc' ? (
+                            <ArrowUp className="w-3 h-3 text-accent" strokeWidth={1.5} />
+                          ) : isSorted && sortDir === 'desc' ? (
+                            <ArrowDown className="w-3 h-3 text-accent" strokeWidth={1.5} />
+                          ) : (
+                            <ArrowUpDown
+                              className="w-3 h-3 text-on-surface-muted/50"
+                              strokeWidth={1.5}
+                            />
+                          )}
+                        </span>
+                      )}
                     </th>
                   );
                 })}
@@ -633,23 +758,39 @@ export function StyledTable({ children, stylePreset, t }: StyledTableProps) {
             </thead>
 
             <tbody className="divide-y divide-outline-variant/70">
-              {sortedRows.map((row, rowIdx) => (
+              {rowsToRender.map((row, rowIdx) => (
                 <tr
                   key={rowIdx}
-                  className={`${
-                    isSwiss && rowIdx % 2 === 1 ? 'bg-surface-container/30' : 'bg-transparent'
-                  } hover:bg-surface-container-high/70 transition-colors`}
+                  className={`bg-transparent hover:bg-surface-container-high/70 transition-colors`}
                 >
                   {row.cells.map((cell, cellIdx) => {
                     const align = row.alignments[cellIdx] ?? headerAligns[cellIdx];
                     const rawText = row.textValues[cellIdx] ?? '';
                     const isNumeric = align === 'right' || parseNumericValue(rawText) !== null;
+                    const activeCell = Boolean(
+                      editableCells && isSameCell(editableCells.activeCell, rowIdx + 1, cellIdx)
+                    );
+                    const editingCell = Boolean(
+                      editableCells && isSameCell(editableCells.editingCell, rowIdx + 1, cellIdx)
+                    );
 
                     return (
                       <td
                         key={cellIdx}
+                        onClick={() => editableCells?.onCellClick(rowIdx + 1, cellIdx)}
+                        onDoubleClick={() => editableCells?.onCellDoubleClick(rowIdx + 1, cellIdx)}
+                        onContextMenu={(e) => {
+                          if (!editableCells) return;
+                          e.preventDefault();
+                          editableCells.onCellContextMenu(
+                            rowIdx + 1,
+                            cellIdx,
+                            e.clientX,
+                            e.clientY
+                          );
+                        }}
                         className={`${
-                          isSwiss || isTerminal || isMono ? 'py-2.5 px-3.5' : 'py-2.5 px-4'
+                          isTerminal || isMono ? 'py-2.5 px-3.5' : 'py-2.5 px-4'
                         } text-on-surface-variant ${getAlignClass(align)} ${
                           cellIdx === 0
                             ? 'font-mono text-[0.92em] text-on-surface font-medium'
@@ -660,9 +801,18 @@ export function StyledTable({ children, stylePreset, t }: StyledTableProps) {
                             : isNumeric
                               ? 'font-mono tabular-nums text-[0.92em]'
                               : 'font-body'
-                        } ${wrapText ? 'whitespace-normal break-words' : 'whitespace-nowrap'}`}
+                        } ${wrapText ? 'whitespace-normal break-words' : 'whitespace-nowrap'} ${
+                          editableCells
+                            ? 'cursor-pointer ' +
+                              (activeCell ? 'ring-1 ring-inset ring-accent bg-accent-tint/25' : '')
+                            : ''
+                        }`}
                       >
-                        {renderCellContent(cell, rawText)}
+                        {editingCell ? (
+                          <CellEditor cells={editableCells!} />
+                        ) : (
+                          renderCellContent(cell, rawText)
+                        )}
                       </td>
                     );
                   })}

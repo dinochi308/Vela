@@ -1,6 +1,6 @@
 export type Locale = 'zh-TW' | 'en';
 export type ThemeMode = 'dark' | 'light';
-export type StylePreset = 'swiss' | 'studio' | 'paper' | 'mono' | 'terminal';
+export type StylePreset = 'studio' | 'paper' | 'mono' | 'terminal' | 'christmas';
 
 export interface Translations {
   readonly appName: string;
@@ -34,8 +34,6 @@ export interface Translations {
   readonly settingsTitle: string;
   readonly stylePreset: string;
   readonly styleDefaultBadge: string;
-  readonly styleSwiss: string;
-  readonly styleSwissDesc: string;
   readonly styleStudio: string;
   readonly styleStudioDesc: string;
   readonly stylePaper: string;
@@ -44,11 +42,43 @@ export interface Translations {
   readonly styleMonoDesc: string;
   readonly styleTerminal: string;
   readonly styleTerminalDesc: string;
+  readonly styleChristmas: string;
+  readonly styleChristmasDesc: string;
   readonly language: string;
   readonly langZh: string;
   readonly langEn: string;
   readonly resetSamples: string;
   readonly resetSamplesTitle: string;
+  readonly openGithubTitle: string;
+  readonly replaceTitle: string;
+  readonly replaceFindLabel: string;
+  readonly replaceWithLabel: string;
+  readonly replaceBtn: string;
+  readonly replaceAllBtn: string;
+  readonly replaceCaseSensitive: string;
+  readonly replaceMatches: (count: number) => string;
+  readonly replaceHint: string;
+  readonly replaceNoMoreMatches: string;
+  readonly settingsVersionLabel: string;
+  readonly checkUpdate: string;
+  readonly updateChecking: string;
+  readonly updateUpToDate: string;
+  readonly updateAvailableTitle: (version: string) => string;
+  readonly updateAvailableBody: string;
+  readonly updateConfirm: string;
+  readonly updateDismiss: string;
+  readonly updateFailed: string;
+  readonly updateOffline: string;
+  readonly updateRetry: string;
+  readonly whatsNewTitle: string;
+  readonly whatsNewCloseBtn: string;
+  readonly whatsNewNotesUnavailable: string;
+  readonly tableAddRow: string;
+  readonly tableDeleteRow: string;
+  readonly tableAddCol: string;
+  readonly tableDeleteCol: string;
+  readonly tableEditMenu: string;
+  readonly tableEditHint: string;
   readonly closeTabPrefix: string;
   readonly renameTabHint: string;
   readonly renameTabInputLabel: string;
@@ -80,6 +110,18 @@ export interface Translations {
   readonly quickFindHintNavigate: string;
   readonly quickFindHintSelect: string;
   readonly quickFindHintClose: string;
+  readonly recentFiles: string;
+  readonly recentClearAll: string;
+  readonly recentClearConfirm: string;
+  readonly recentUndo: string;
+  readonly recentRemoveTitle: string;
+  readonly toastRecentMissing: (name: string) => string;
+  readonly tocTitle: string;
+  readonly tocExpand: string;
+  readonly tocCollapse: string;
+  readonly tocResizeTitle: string;
+  readonly recentSectionShow: string;
+  readonly recentSectionHide: string;
   readonly findInDocPlaceholder: string;
   readonly findNoMatch: string;
   readonly findPrev: string;
@@ -138,8 +180,6 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     settingsTitle: '偏好設定（風格、色彩與語言）',
     stylePreset: '呈現層風格',
     styleDefaultBadge: '預設',
-    styleSwiss: 'Swiss',
-    styleSwissDesc: '俐落格線 · 冰晶青',
     styleStudio: 'Studio',
     styleStudioDesc: '靜謐石墨 · 高對比',
     stylePaper: 'Paper',
@@ -148,11 +188,43 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     styleMonoDesc: '純粹黑白 · 無彩色',
     styleTerminal: 'Terminal',
     styleTerminalDesc: '經典黑綠 · 等寬代碼',
+    styleChristmas: 'Christmas',
+    styleChristmasDesc: '雪夜松林 · 冬夜燭光',
     language: '介面語言',
     langZh: '繁體中文',
     langEn: 'English',
     resetSamples: '還原預設範例',
     resetSamplesTitle: '清除暫存分頁並還原 4 份範例文件',
+    openGithubTitle: '到 GitHub 開啟專案頁面',
+    replaceTitle: '取代',
+    replaceFindLabel: '搜尋內容',
+    replaceWithLabel: '取代為',
+    replaceBtn: '取代',
+    replaceAllBtn: '全部取代',
+    replaceCaseSensitive: '區分大小寫',
+    replaceMatches: (count: number) => `${count} 筆符合`,
+    replaceHint: '僅取代目前文件內容（純文字比對）· Esc 關閉',
+    replaceNoMoreMatches: '沒有更多符合項目',
+    settingsVersionLabel: '目前版本',
+    checkUpdate: '檢查更新',
+    updateChecking: '正在檢查更新…',
+    updateUpToDate: '已是最新版本',
+    updateAvailableTitle: (version: string) => `有新版本 v${version} 可用`,
+    updateAvailableBody: '不會自動下載或安裝；點「確認升級」開啟下載頁自行更新。',
+    updateConfirm: '確認升級',
+    updateDismiss: '關閉',
+    updateFailed: '檢查更新失敗，請稍後重試',
+    updateOffline: '目前離線，無法檢查更新',
+    updateRetry: '重試',
+    whatsNewTitle: '新版本更新內容',
+    whatsNewCloseBtn: '知道了，開始使用',
+    whatsNewNotesUnavailable: '暫時取得不了更新說明。',
+    tableAddRow: '加入列',
+    tableDeleteRow: '刪除列',
+    tableAddCol: '加入欄',
+    tableDeleteCol: '刪除欄',
+    tableEditMenu: '表格操作',
+    tableEditHint: '雙擊儲存格編輯 · 右鍵增刪列與欄 · Enter 確定 · Esc 取消',
     closeTabPrefix: '關閉',
     renameTabHint: '雙擊重新命名分頁',
     renameTabInputLabel: '編輯分頁顯示名稱',
@@ -184,6 +256,18 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     quickFindHintNavigate: '選擇',
     quickFindHintSelect: '跳轉',
     quickFindHintClose: '關閉',
+    recentFiles: '最近開啟',
+    recentClearAll: '清空',
+    recentClearConfirm: '確認清空？',
+    recentUndo: '復原',
+    recentRemoveTitle: '從最近列表移除',
+    toastRecentMissing: (name) => `檔案不存在或已移除：${name}`,
+    tocTitle: '目錄',
+    tocExpand: '展開目錄',
+    tocCollapse: '收起目錄',
+    tocResizeTitle: '拖曳調整目錄寬度（雙擊還原預設寬度）',
+    recentSectionShow: '展開最近開啟',
+    recentSectionHide: '收起最近開啟',
     findInDocPlaceholder: '搜尋本頁文字...',
     findNoMatch: '無相符',
     findPrev: '上一個 (Shift+Enter)',
@@ -240,8 +324,6 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     settingsTitle: 'Preferences (Style, Theme & Language)',
     stylePreset: 'Interface Style',
     styleDefaultBadge: 'Default',
-    styleSwiss: 'Swiss',
-    styleSwissDesc: 'Crisp grid · Ice Cyan',
     styleStudio: 'Studio',
     styleStudioDesc: 'Calm graphite · High contrast',
     stylePaper: 'Paper',
@@ -250,11 +332,44 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     styleMonoDesc: 'Pure monochrome · Zero chroma',
     styleTerminal: 'Terminal',
     styleTerminalDesc: 'Classic CRT green · Monospace',
+    styleChristmas: 'Christmas',
+    styleChristmasDesc: 'Snowy pine night · Candlelight gold',
     language: 'Language',
     langZh: '繁體中文',
     langEn: 'English',
     resetSamples: 'Restore Sample Docs',
     resetSamplesTitle: 'Reset saved tabs and restore the 4 sample documents',
+    openGithubTitle: 'Open the project page on GitHub',
+    replaceTitle: 'Replace',
+    replaceFindLabel: 'Search for',
+    replaceWithLabel: 'Replace with',
+    replaceBtn: 'Replace',
+    replaceAllBtn: 'Replace All',
+    replaceCaseSensitive: 'Match case',
+    replaceMatches: (count: number) => `${count} match${count === 1 ? '' : 'es'}`,
+    replaceHint: 'Applies to the current document (plain text) · Esc closes',
+    replaceNoMoreMatches: 'No more matches',
+    settingsVersionLabel: 'Current version',
+    checkUpdate: 'Check for updates',
+    updateChecking: 'Checking for updates…',
+    updateUpToDate: 'Up to date',
+    updateAvailableTitle: (version: string) => `New version v${version} available`,
+    updateAvailableBody:
+      'Nothing is downloaded or installed automatically; "Confirm" opens the download page.',
+    updateConfirm: 'Confirm upgrade',
+    updateDismiss: 'Dismiss',
+    updateFailed: 'Update check failed, please retry later',
+    updateOffline: 'You appear to be offline; update check unavailable',
+    updateRetry: 'Retry',
+    whatsNewTitle: "What's new in this version",
+    whatsNewCloseBtn: 'Got it, start writing',
+    whatsNewNotesUnavailable: 'Release notes are unavailable right now.',
+    tableAddRow: 'Add row',
+    tableDeleteRow: 'Delete row',
+    tableAddCol: 'Add column',
+    tableDeleteCol: 'Delete column',
+    tableEditMenu: 'Table actions',
+    tableEditHint: 'Double-click a cell to edit · Right-click adds/removes rows and columns · Enter confirms · Esc cancels',
     closeTabPrefix: 'Close',
     renameTabHint: 'Double-click to rename tab',
     renameTabInputLabel: 'Edit tab display name',
@@ -286,6 +401,18 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     quickFindHintNavigate: 'Navigate',
     quickFindHintSelect: 'Jump',
     quickFindHintClose: 'Close',
+    recentFiles: 'Recent',
+    recentClearAll: 'Clear all',
+    recentClearConfirm: 'Clear all?',
+    recentUndo: 'Undo',
+    recentRemoveTitle: 'Remove from recent list',
+    toastRecentMissing: (name) => `File not found: ${name}`,
+    tocTitle: 'Outline',
+    tocExpand: 'Expand outline',
+    tocCollapse: 'Collapse outline',
+    tocResizeTitle: 'Drag to resize outline width (double-click to reset)',
+    recentSectionShow: 'Show recent files',
+    recentSectionHide: 'Hide recent files',
     findInDocPlaceholder: 'Find in document...',
     findNoMatch: '0 / 0',
     findPrev: 'Previous (Shift+Enter)',

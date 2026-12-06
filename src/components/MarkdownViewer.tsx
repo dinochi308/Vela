@@ -33,6 +33,7 @@ import type {
   PendingCheckboxToggle,
 } from '../utils/previewEdit';
 import { CodeBlock } from './CodeBlock';
+import { EditableTableBlock } from './EditableTable';
 import { StyledTable } from './StyledTable';
 
 export interface MarkdownViewerProps {
@@ -130,9 +131,12 @@ function buildMarkdownComponents(
   headingState: { counts: Map<string, number>; idx: number; h1Rendered?: boolean },
   docMeta?: { readonly name: string; readonly stats?: DocumentStats },
   onToggleTaskCheckbox?: (lineIndex: number) => void,
-  onTaskCheckboxMouseDown?: (lineIndex: number) => void
+  onTaskCheckboxMouseDown?: (lineIndex: number) => void,
+  tableEdit?: {
+    readonly getBlockTextFor: (range: LineRange) => string;
+    readonly onApply: (range: LineRange, nextBlockText: string) => void;
+  }
 ): Components {
-  const isSwiss = stylePreset === 'swiss';
   const isStudio = stylePreset === 'studio';
   const isPaper = stylePreset === 'paper';
   const isMono = stylePreset === 'mono';
@@ -142,9 +146,7 @@ function buildMarkdownComponents(
     ? 'rounded-none'
     : isMono
       ? 'rounded-[2px]'
-      : isSwiss
-        ? 'rounded-[4px]'
-        : 'rounded-md';
+      : 'rounded-md';
 
   const nextHeadingId = (children: React.ReactNode): string => {
     headingState.idx += 1;
@@ -339,22 +341,6 @@ function buildMarkdownComponents(
           </blockquote>
         );
       }
-      // Swiss: Square full 1px bordered callout box + Advisory header, zero left accent stripe
-      if (isSwiss) {
-        return (
-          <blockquote
-            {...dataAttrs}
-            className={`my-5 rounded-[4px] bg-surface-container-low border border-outline-variant px-4 py-3 ${editClass}`}
-          >
-            <div className="text-[11px] font-mono uppercase tracking-wider text-accent mb-1 select-none">
-              Advisory
-            </div>
-            <div className="[&>p]:my-1 [&>p]:text-[0.95em] [&>p]:text-on-surface-variant [&>p]:max-w-none">
-              {children}
-            </div>
-          </blockquote>
-        );
-      }
       // Studio: Borderless 2px ice cyan left hairline
       if (isStudio) {
         return (
@@ -395,6 +381,25 @@ function buildMarkdownComponents(
     },
     table: ({ children, ...props }) => {
       const { dataAttrs, editClass } = extractBlockAttrs(props as Record<string, unknown>, isEditable);
+      const rangeStart = dataAttrs['data-block-start'];
+      const rangeEnd = dataAttrs['data-block-end'];
+      if (editClass && tableEdit && rangeStart != null && rangeEnd != null) {
+        const range: LineRange = { startLine: rangeStart, endLine: rangeEnd };
+        return (
+          <EditableTableBlock
+            key={`${rangeStart}-${rangeEnd}`}
+            getBlockText={() => tableEdit.getBlockTextFor(range)}
+            onApply={(nextBlockText) => tableEdit.onApply(range, nextBlockText)}
+            stylePreset={stylePreset}
+            renderTable={(cells) => (
+              <StyledTable stylePreset={stylePreset} t={t} editableCells={cells}>
+                {children}
+              </StyledTable>
+            )}
+            t={t}
+          />
+        );
+      }
       if (editClass) {
         return (
           <div {...dataAttrs} className={editClass}>
@@ -444,9 +449,7 @@ function buildMarkdownComponents(
           {...dataAttrs}
           className={`${
             isTaskList
-              ? isSwiss
-                ? 'my-4 space-y-2 rounded-[4px] border border-outline-variant bg-surface-container-low p-3.5 list-none'
-                : 'my-4 space-y-2 list-none pl-0.5'
+              ? 'my-4 space-y-2 list-none pl-0.5'
               : 'my-3.5 pl-5 space-y-1.5 list-disc marker:text-on-surface-muted text-on-surface-variant'
           } ${editClass}`}
         >
@@ -550,6 +553,10 @@ function renderPreparedSegment(
     readonly headingState: { counts: Map<string, number>; idx: number; h1Rendered?: boolean };
     readonly onToggleTaskCheckbox?: (lineIndex: number) => void;
     readonly onTaskCheckboxMouseDown?: (lineIndex: number) => void;
+    readonly tableEdit?: {
+      readonly getBlockTextFor: (range: LineRange) => string;
+      readonly onApply: (range: LineRange, nextBlockText: string) => void;
+    };
   }
 ): React.ReactNode {
   if (!markdown) return null;
@@ -566,7 +573,8 @@ function renderPreparedSegment(
     options.headingState,
     options.docMeta,
     options.onToggleTaskCheckbox,
-    options.onTaskCheckboxMouseDown
+    options.onTaskCheckboxMouseDown,
+    options.tableEdit
   );
 
   const segmentRehypePlugins = options.isEditable
@@ -584,9 +592,7 @@ function renderPreparedSegment(
               ? 'rounded-none'
               : options.stylePreset === 'mono'
                 ? 'rounded-[2px]'
-                : options.stylePreset === 'swiss'
-                  ? 'rounded-[4px]'
-                  : 'rounded-md'
+                : 'rounded-md'
           }`}
         >
           {prepared.frontmatter}
@@ -1090,6 +1096,26 @@ export function MarkdownViewer({
     [doc.name, stats]
   );
 
+  // Source-synced table editing: parse → mutate → serialize → replace the
+  // table's exact line range. Reads/writes go through the live-content refs,
+  // so edits compose with Ctrl+S, Save As and the dirty flag.
+  const tableEdit = useMemo(() => {
+    if (!editable || !onUpdateContent) return undefined;
+    return {
+      getBlockTextFor: (range: LineRange): string =>
+        splitDocumentAroundRange(latestDocContentRef.current, range).blockText,
+      onApply: (range: LineRange, nextBlockText: string): void => {
+        const current = latestDocContentRef.current;
+        const next = replaceLineRange(current, range, nextBlockText);
+        if (next !== current) {
+          latestDocContentRef.current = next;
+          latestDocDirtyRef.current = true;
+          onUpdateContent(next, { isDirty: true });
+        }
+      },
+    };
+  }, [editable, onUpdateContent]);
+
   // Only memoize full-document Markdown when NOT actively editing so typing in
   // InlineBlockEditor never rebuilds ReactMarkdown or retriggers FindBar DOM scans.
   const nonEditingContent = isEditingActive ? null : doc.content;
@@ -1104,11 +1130,12 @@ export function MarkdownViewer({
       docMeta,
       t,
       headingState,
+      tableEdit,
       onToggleTaskCheckbox: editable
         ? (lineIndex) => handleToggleTaskCheckbox(lineIndex)
         : undefined,
     });
-  }, [nonEditingContent, editable, stylePreset, docMeta, t, handleToggleTaskCheckbox]);
+  }, [nonEditingContent, editable, stylePreset, docMeta, t, handleToggleTaskCheckbox, tableEdit]);
 
   // Memoize surrounding segments while inline editing so typing never re-renders
   // unrelated blocks, while preserving data-block-* attributes for single-click switching.
@@ -1262,20 +1289,9 @@ export function MarkdownViewer({
     }
   };
 
-  const isSwiss = stylePreset === 'swiss';
-  const isPaper = stylePreset === 'paper';
-  const isTerminal = stylePreset === 'terminal';
-
+  // v5: unified content column — standard mode is 820px centered for all styles
   const containerWidthClass =
-    widthMode === 'wide'
-      ? 'max-w-none mx-auto'
-      : isSwiss
-        ? 'max-w-[880px] mx-auto'
-        : isPaper
-          ? 'max-w-[680px] mx-auto paper-prose-standard nordic-prose-standard'
-          : isTerminal
-            ? 'max-w-[820px] mx-auto'
-            : 'max-w-[780px] mx-auto';
+    widthMode === 'wide' ? 'max-w-none mx-auto' : 'max-w-[820px] mx-auto';
   const isEmptyDoc = doc.content.trim().length === 0;
 
   return (
@@ -1284,11 +1300,7 @@ export function MarkdownViewer({
       onScroll={handleScroll}
       onClick={isEmptyDoc ? handlePreviewClick : undefined}
       className={`flex-1 h-full overflow-y-auto py-8 bg-surface min-w-0 ${
-        widthMode === 'wide'
-          ? 'px-6 sm:px-10 lg:px-14'
-          : isSwiss
-            ? 'px-6 sm:px-10 lg:px-12'
-            : 'px-6 sm:px-10'
+        widthMode === 'wide' ? 'px-6 sm:px-10 lg:px-14' : 'px-6 sm:px-10 lg:px-12'
       }`}
     >
       <article

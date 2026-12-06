@@ -1,22 +1,44 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FolderOpen, Upload } from 'lucide-react';
 import { FindBar } from './components/FindBar';
 import { MarkdownViewer } from './components/MarkdownViewer';
 import { QuickFindModal } from './components/QuickFindModal';
 import { RawEditor } from './components/RawEditor';
+import { ReplaceModal } from './components/ReplaceModal';
 import { StatusBar } from './components/StatusBar';
 import { TabBar } from './components/TabBar';
+import { TocSidebar } from './components/TocSidebar';
 import { TopBar } from './components/TopBar';
+import { UpdateToast } from './components/UpdateToast';
 import { VelaLogo } from './components/VelaLogo';
+import { ChristmasEmptyArt } from './components/VelaLogoChristmas';
+import { WhatsNewModal } from './components/WhatsNewModal';
 import { useDocuments } from './hooks/useDocuments';
 import { useOutline } from './hooks/useOutline';
 import { getDefaultFontSizeForStyle, usePreferences } from './hooks/usePreferences';
+import { useUpdateChecker } from './hooks/useUpdateChecker';
 import type { ViewMode } from './types/document';
+import { applyWindowTitle } from './utils/windowTitle';
 import { readStorageWithMigration, STORAGE_KEYS } from './utils/storageMigration';
+import {
+  acquireWhatsNewLock,
+  markWhatsNewShown,
+  readSeenWhatsNewVersion,
+  shouldShowWhatsNew,
+  WHATS_NEW_CONTENT_REVISION,
+} from './utils/whatsNew';
+import { pickActiveHeading } from './utils/toc';
+import {
+  clampTocWidth,
+  DEFAULT_TOC_WIDTH,
+  readStoredTocWidth,
+  writeStoredTocWidth,
+} from './utils/tocWidth';
 import { getTabDisplayName, isTabRenameInputTarget } from './utils/tabRename';
 
 const FONT_SIZE_STORAGE_KEY = STORAGE_KEYS.fontSize.key;
 const LEGACY_FONT_SIZE_STORAGE_KEY = STORAGE_KEYS.fontSize.legacyKey;
+const TOC_COLLAPSED_STORAGE_KEY = 'vela-toc-collapsed';
 
 export interface AppProps {
   readonly initialViewMode?: ViewMode;
@@ -46,11 +68,17 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
     createNewTab,
     updateActiveContent,
     renameTab,
+    moveTab,
     closeTab,
     saveActiveDocument,
     saveAsActiveDocument,
     resetSamples,
     statusToast,
+    recentFiles,
+    openRecentFile,
+    removeRecentFileEntry,
+    clearRecentFileEntries,
+    restoreRecentFile,
   } = useDocuments(t);
 
   const [viewMode, setViewMode] = useState<ViewMode>(initialViewMode);
@@ -90,6 +118,9 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
   const [isResizingSplit, setIsResizingSplit] = useState<boolean>(false);
   const [quickFindOpen, setQuickFindOpen] = useState<boolean>(false);
   const [findBarOpen, setFindBarOpen] = useState<boolean>(false);
+  const [replaceOpen, setReplaceOpen] = useState<boolean>(false);
+  const [whatsNewVersion, setWhatsNewVersion] = useState<string | null>(null);
+  const updateChecker = useUpdateChecker();
   const [findQuery, setFindQuery] = useState<string>('');
   const [findMatchCount, setFindMatchCount] = useState<number>(0);
   const [activeFindIndex, setActiveFindIndex] = useState<number>(0);
@@ -103,6 +134,136 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
   const scrollLockTimerRef = useRef<number | null>(null);
 
   const { headings, stats } = useOutline(activeDocument?.content ?? '');
+
+  // TOC sidebar: track which heading is currently in view
+  const [activeTocHeadingId, setActiveTocHeadingId] = useState<string | null>(null);
+  const tocOffsetsRef = useRef<{ id: string; top: number }[]>([]);
+  const tocRafRef = useRef<number | null>(null);
+
+  // Collapsed state persists so the panel remembers itself across sessions.
+  const [tocCollapsed, setTocCollapsed] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem(TOC_COLLAPSED_STORAGE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleTocCollapsed = useCallback(() => {
+    setTocCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(TOC_COLLAPSED_STORAGE_KEY, next ? '1' : '0');
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
+  // Resizable outline sidebar: persisted width, clamped so the content area
+  // always stays usable (180–480px, default 208px).
+  const [tocWidth, setTocWidth] = useState<number>(() =>
+    readStoredTocWidth(window.localStorage)
+  );
+  const [isResizingToc, setIsResizingToc] = useState<boolean>(false);
+
+  useEffect(() => {
+    writeStoredTocWidth(window.localStorage, tocWidth);
+  }, [tocWidth]);
+
+  const resetTocWidth = useCallback(() => {
+    setTocWidth(DEFAULT_TOC_WIDTH);
+  }, []);
+
+  // Pointer-event based sidebar resize. Pointer capture keeps the gesture on
+  // the handle even when the cursor leaves it (over content or webview edge).
+  const handleTocResizePointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setIsResizingToc(true);
+  }, []);
+
+  const handleTocResizePointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isResizingToc) return;
+    const container = mainContainerRef.current;
+    if (!container) return;
+    const rect = container.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    setTocWidth(clampTocWidth(e.clientX - rect.left));
+  }, [isResizingToc]);
+
+  const handleTocResizePointerEnd = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    setIsResizingToc(false);
+  }, []);
+
+  // While dragging: col-resize cursor and no text selection anywhere.
+  useEffect(() => {
+    if (!isResizingToc) return;
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+    return () => {
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    };
+  }, [isResizingToc]);
+
+  const refreshTocOffsets = useCallback(() => {
+    const container = viewerScrollRef.current;
+    if (!container || headings.length === 0) {
+      tocOffsetsRef.current = [];
+      return;
+    }
+    const containerRect = container.getBoundingClientRect();
+    const offsets: { id: string; top: number }[] = [];
+    for (const heading of headings) {
+      const el = document.getElementById(heading.id);
+      if (!el) continue;
+      const rect = el.getBoundingClientRect();
+      offsets.push({ id: heading.id, top: rect.top - containerRect.top + container.scrollTop });
+    }
+    tocOffsetsRef.current = offsets;
+    // IDs are generated by the same slugify+dedupe pipeline as the renderer
+    // (useOutline / MarkdownViewer), so anchors always resolve.
+  }, [headings, tocCollapsed, tocWidth]);
+
+  useEffect(() => {
+    refreshTocOffsets();
+  }, [refreshTocOffsets, activeDocument?.id, viewMode]);
+
+  // rAF-throttled scroll listener — one highlight update per frame, so large
+  // documents don't stall the scroll.
+  useEffect(() => {
+    if (viewMode === 'raw') {
+      setActiveTocHeadingId(null);
+      return;
+    }
+    const container = viewerScrollRef.current;
+    if (!container) return;
+
+    const updateActive = () => {
+      tocRafRef.current = null;
+      setActiveTocHeadingId(pickActiveHeading(tocOffsetsRef.current, container.scrollTop));
+    };
+    const onScroll = () => {
+      if (tocRafRef.current !== null) return;
+      tocRafRef.current = window.requestAnimationFrame(updateActive);
+    };
+
+    updateActive();
+    container.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      container.removeEventListener('scroll', onScroll);
+      if (tocRafRef.current !== null) {
+        window.cancelAnimationFrame(tocRafRef.current);
+        tocRafRef.current = null;
+      }
+    };
+  }, [viewMode, activeDocument?.id, refreshTocOffsets]);
 
   useEffect(() => {
     if (viewerScrollRef.current) {
@@ -147,6 +308,58 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
       ta.scrollTop = Math.max(0, (linesBefore - 4) * lineHeight);
     }
   }, [viewMode, findBarOpen, findQuery, activeFindIndex, activeDocument, fontSize]);
+
+  // Auto update check once per session, shortly after startup (Tauri only).
+  useEffect(() => {
+    const timer = window.setTimeout(() => updateChecker.check('startup'), 2500);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // What's New: show once per new app version (multi-window lock guarded).
+  useEffect(() => {
+    const current = __APP_VERSION__;
+    try {
+      const seen = readSeenWhatsNewVersion(window.localStorage);
+      if (
+        shouldShowWhatsNew(seen, current, WHATS_NEW_CONTENT_REVISION) &&
+        acquireWhatsNewLock(window.localStorage, current, Date.now())
+      ) {
+        setWhatsNewVersion(current);
+      }
+    } catch {
+      // Storage unavailable — skip the dialog silently.
+    }
+  }, []);
+
+  const closeWhatsNew = useCallback(() => {
+    try {
+      markWhatsNewShown(window.localStorage, __APP_VERSION__, WHATS_NEW_CONTENT_REVISION);
+    } catch {
+      // Ignore storage errors
+    }
+    setWhatsNewVersion(null);
+  }, []);
+
+  const handleApplyReplace = useCallback(
+    (nextContent: string) => {
+      updateActiveContent(nextContent, { isDirty: true });
+    },
+    [updateActiveContent]
+  );
+
+  // Native window title follows the active document: path + file name under
+  // Tauri, document.title fallback elsewhere. Identity changes only when the
+  // title-relevant fields change, so ordinary edits don't re-run it.
+  const titleDoc = useMemo(() => {
+    if (!activeDocument) return null;
+    return { name: activeDocument.name, filePath: activeDocument.filePath };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeDocument?.id, activeDocument?.name, activeDocument?.filePath]);
+
+  useEffect(() => {
+    applyWindowTitle(titleDoc);
+  }, [titleDoc]);
 
   const handleOpenFilePicker = useCallback(async () => {
     const handled = await openLocalWithFilePicker();
@@ -393,6 +606,10 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
         locale={locale}
         onChangeLocale={setLocale}
         onResetSamples={resetSamples}
+        onOpenReplace={() => setReplaceOpen(true)}
+        updateCheckStatus={updateChecker.status}
+        availableUpdateVersion={updateChecker.update?.version ?? null}
+        onCheckUpdate={() => updateChecker.check('manual')}
         t={t}
       />
 
@@ -405,6 +622,7 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
         onRenameTab={renameTab}
         onCloseTab={closeTab}
         onNewTab={createNewTab}
+        onReorderTab={moveTab}
         t={t}
       />
 
@@ -413,6 +631,38 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
         ref={mainContainerRef}
         className="vela-main-canvas relative flex-1 flex min-h-0 overflow-hidden"
       >
+        {/* Left TOC sidebar (Preview / Split only; hidden for heading-less docs) */}
+        {activeDocument && viewMode !== 'raw' && headings.length > 0 && (
+          <TocSidebar
+            headings={headings}
+            activeHeadingId={activeTocHeadingId}
+            collapsed={tocCollapsed}
+            width={tocWidth}
+            onToggleCollapsed={toggleTocCollapsed}
+            onJumpToHeading={handleJumpToHeading}
+            t={t}
+          />
+        )}
+
+        {/* Vertical resize handle between the outline sidebar and the content.
+            Hidden when the sidebar is collapsed or not shown. */}
+        {activeDocument && viewMode !== 'raw' && headings.length > 0 && !tocCollapsed && (
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label={t.tocResizeTitle}
+            title={t.tocResizeTitle}
+            onPointerDown={handleTocResizePointerDown}
+            onPointerMove={handleTocResizePointerMove}
+            onPointerUp={handleTocResizePointerEnd}
+            onPointerCancel={handleTocResizePointerEnd}
+            onDoubleClick={resetTocWidth}
+            className={`w-1 flex-shrink-0 cursor-col-resize touch-none transition-colors ${
+              isResizingToc ? 'bg-accent' : 'bg-transparent hover:bg-accent/60'
+            }`}
+          />
+        )}
+
         {/* Floating In-Document Find Bar (Ctrl+F), positioned relative to <main> (Audit #10) */}
         <FindBar
           open={findBarOpen}
@@ -438,12 +688,16 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
                   ? 'rounded-none'
                   : stylePreset === 'mono'
                     ? 'rounded-[2px]'
-                    : stylePreset === 'swiss'
-                      ? 'rounded-[4px]'
-                      : 'rounded-lg'
+                    : 'rounded-lg'
               }`}
             >
-              <VelaLogo className="vela-brand-logo w-12 h-12 mx-auto" title={t.appName} />
+              {stylePreset === 'christmas' ? (
+                <div className="w-12 h-12 mx-auto text-on-surface-muted">
+                  <ChristmasEmptyArt className="w-12 h-12" />
+                </div>
+              ) : (
+                <VelaLogo className="vela-brand-logo w-12 h-12 mx-auto" title={t.appName} />
+              )}
               <div className="space-y-1.5">
                 <h2 className="text-sm font-headline font-semibold text-on-surface">
                   {t.emptyTitle}
@@ -463,9 +717,7 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
                       ? 'rounded-none'
                       : stylePreset === 'mono'
                         ? 'rounded-[2px]'
-                        : stylePreset === 'swiss'
-                          ? 'rounded-[4px]'
-                          : 'rounded-md'
+                        : 'rounded-md'
                   }`}
                 >
                   <FolderOpen className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -479,9 +731,7 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
                       ? 'rounded-none'
                       : stylePreset === 'mono'
                         ? 'rounded-[2px]'
-                        : stylePreset === 'swiss'
-                          ? 'rounded-[4px]'
-                          : 'rounded-md'
+                        : 'rounded-md'
                   }`}
                 >
                   <span>{t.newBlankTabBtn}</span>
@@ -600,9 +850,7 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
                 ? 'rounded-none'
                 : stylePreset === 'mono'
                   ? 'rounded-[2px]'
-                  : stylePreset === 'swiss'
-                    ? 'rounded-[4px]'
-                    : 'rounded-lg'
+                  : 'rounded-lg'
             }`}
           >
             <Upload className="w-7 h-7 text-accent mx-auto" strokeWidth={1.5} />
@@ -616,15 +864,50 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
         </div>
       )}
 
+      {/* Replace dialog (plain-text, current document only) */}
+      <ReplaceModal
+        open={replaceOpen && Boolean(activeDocument)}
+        content={activeDocument?.content ?? ''}
+        stylePreset={stylePreset}
+        onClose={() => setReplaceOpen(false)}
+        onApplyContent={handleApplyReplace}
+        t={t}
+      />
+
+      {/* Update prompt (prompt-only: confirm opens the GitHub releases page) */}
+      {updateChecker.status === 'available' && updateChecker.update && (
+        <UpdateToast
+          update={updateChecker.update}
+          stylePreset={stylePreset}
+          onDismiss={updateChecker.dismiss}
+          t={t}
+        />
+      )}
+
+      {/* What's New dialog (once per new version) */}
+      {whatsNewVersion !== null && (
+        <WhatsNewModal
+          version={whatsNewVersion}
+          stylePreset={stylePreset}
+          onClose={closeWhatsNew}
+          t={t}
+        />
+      )}
+
       {/* Quick Find Command Palette (Ctrl+K) */}
       <QuickFindModal
         open={quickFindOpen}
         documents={documents}
         headings={headings}
+        recentFiles={recentFiles}
         stylePreset={stylePreset}
         onClose={() => setQuickFindOpen(false)}
         onSelectDocument={setActiveId}
         onJumpToHeading={handleJumpToHeading}
+        onOpenRecentFile={(filePath) => void openRecentFile(filePath)}
+        onRemoveRecentFile={removeRecentFileEntry}
+        onRestoreRecentFile={restoreRecentFile}
+        onClearRecentFiles={clearRecentFileEntries}
         t={t}
       />
     </div>

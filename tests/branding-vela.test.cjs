@@ -90,8 +90,8 @@ test('package.json, README.md, index.html, i18n, and Electron files use Vela bra
   );
   assert.match(
     readme,
-    /`Vela Setup \d+\.\d+\.\d+\.exe`/,
-    'README.md must reference the Vela installer filename format'
+    /`(?:Vela_\d+\.\d+\.\d+_x64-setup|Vela Setup \d+\.\d+\.\d+)\.exe`/,
+    'README.md must reference the Vela installer filename format (Tauri or Electron)'
   );
 
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
@@ -111,6 +111,7 @@ test('package.json, README.md, index.html, i18n, and Electron files use Vela bra
   const expectedIpcChannels = [
     'vela:get-initial-files',
     'vela:open-file',
+    'vela:read-file-by-path',
     'vela:save-as-file',
     'vela:save-file',
   ];

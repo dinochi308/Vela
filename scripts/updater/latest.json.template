@@ -1,0 +1,12 @@
+{
+  "$comment": "Template for the updater manifest served at https://github.com/dinochi308/Vela/releases/latest/download/latest.json. At release time: replace version/date/pub_date, set the two download URLs to the release asset URLs of this exact version, and paste the contents of Vela_<version>_x64-setup.exe.sig into signature. Upload the .exe, the .sig and this latest.json as release assets. Fields follow the Tauri 2 updater static JSON format.",
+  "version": "2.0.0",
+  "notes": "Tauri 2 rewrite: 98% smaller installer, same feature set.",
+  "pub_date": "2026-12-03T00:00:00Z",
+  "platforms": {
+    "windows-x86_64": {
+      "signature": "PASTE CONTENTS OF Vela_2.0.0_x64-setup.exe.sig HERE",
+      "url": "https://github.com/dinochi308/Vela/releases/download/v2.0.0/Vela_2.0.0_x64-setup.exe"
+    }
+  }
+}

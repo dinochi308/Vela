@@ -28,7 +28,6 @@ export function FindBar({
   t,
 }: FindBarProps) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const isSwiss = stylePreset === 'swiss';
   const isMono = stylePreset === 'mono';
   const isTerminal = stylePreset === 'terminal';
 
@@ -36,17 +35,13 @@ export function FindBar({
     ? 'rounded-none border-outline'
     : isMono
       ? 'rounded-[2px] border-outline'
-      : isSwiss
-        ? 'rounded-[4px] border-outline'
-        : 'rounded-lg border-outline-variant shadow-lg backdrop-blur-md';
+      : 'rounded-lg border-outline-variant shadow-lg backdrop-blur-md';
 
   const btnRadiusCls = isTerminal
     ? 'rounded-none'
     : isMono
       ? 'rounded-[2px]'
-      : isSwiss
-        ? 'rounded-[3px]'
-        : 'rounded';
+      : 'rounded';
 
   useEffect(() => {
     if (open) {
