@@ -1,10 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
 
 import { TRANSLATIONS } from '../src/i18n/translations.ts';
 import type {
@@ -19,16 +17,8 @@ import {
   sanitizeFileName,
 } from '../src/utils/fileSave.ts';
 import {
-  DEFAULT_FALLBACK_NAME as WEB_DEFAULT_FALLBACK_NAME,
   sanitizeFileName as webSanitizeFileName,
 } from '../src/utils/sanitizeFileName.ts';
-
-const require = createRequire(import.meta.url);
-const { createFileOps } = require('../electron/fileOps.cjs');
-const {
-  DEFAULT_FALLBACK_NAME: ELECTRON_DEFAULT_FALLBACK_NAME,
-  sanitizeFileName: electronSanitizeFileName,
-} = require('../electron/sanitizeFileName.cjs');
 
 function createMockHandle(name: string) {
   let content = '';
@@ -217,101 +207,7 @@ test('Web Save As followed by Ctrl+S Save overwrites the new handle, not the ori
   assert.equal(origMock.getWriteCount(), 0);
 });
 
-test('Electron end-to-end Save As updates tab path/name/dirty and subsequent Save overwrites new file', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vela-e2e-saveas-'));
-  try {
-    const ops = createFileOps();
-    const originalPath = path.join(dir, 'source.md');
-    const targetPath = path.join(dir, 'target.md');
-    fs.writeFileSync(originalPath, '# Source Initial\n', 'utf8');
-
-    const payload = ops.readMarkdownPayload(originalPath);
-    assert.ok(payload);
-
-    let dialogResponse: { canceled: boolean; filePath?: string } = {
-      canceled: false,
-      filePath: targetPath,
-    };
-
-    const bridge: VelaDesktopBridge = {
-      getInitialFiles: async () => [],
-      saveFile: async (filePath, content) => ops.handleSaveFile({ filePath, content }),
-      saveAsFile: async (req) =>
-        ops.handleSaveAsFile(req, {
-          showSaveDialog: async () => dialogResponse,
-        }),
-      onOpenFile: () => () => {},
-    };
-
-    const fileHandles = new Map<string, NativeFileHandle>();
-    const t = TRANSLATIONS['zh-TW'];
-
-    const tabDoc = makeDoc({
-      name: payload.name,
-      folder: payload.folder,
-      filePath: payload.filePath,
-      content: '# Source Edited For Save As\n',
-      isDirty: true,
-    });
-
-    // 1. Cancel Save As first -> quiet no-op
-    dialogResponse = { canceled: true };
-    const cancelRes = await performSaveAsDocument({
-      doc: tabDoc,
-      bridge,
-      fileHandles,
-      t,
-    });
-    assert.equal(cancelRes.canceled, true);
-    assert.equal(cancelRes.saved, false);
-    assert.equal(cancelRes.updatedDoc, undefined);
-    assert.equal(cancelRes.toast, undefined);
-    assert.equal(fs.existsSync(targetPath), false);
-
-    // 2. Confirm Save As -> writes target.md, keeps source.md untouched
-    dialogResponse = { canceled: false, filePath: targetPath };
-    const saveAsRes = await performSaveAsDocument({
-      doc: tabDoc,
-      bridge,
-      fileHandles,
-      t,
-    });
-    assert.equal(saveAsRes.saved, true);
-    assert.equal(saveAsRes.canceled, false);
-    assert.ok(saveAsRes.updatedDoc);
-    assert.equal(saveAsRes.updatedDoc.filePath, path.resolve(targetPath));
-    assert.equal(saveAsRes.updatedDoc.name, 'target.md');
-    assert.equal(saveAsRes.updatedDoc.isDirty, false);
-    assert.equal(saveAsRes.toast, t.toastSavedAs('target.md'));
-
-    assert.equal(fs.readFileSync(originalPath, 'utf8'), '# Source Initial\n');
-    assert.equal(fs.readFileSync(targetPath, 'utf8'), '# Source Edited For Save As\n');
-
-    // 3. Edit and press Ctrl+S -> overwrites target.md, source.md remains untouched
-    const editedDoc: MarkdownDocument = {
-      ...saveAsRes.updatedDoc,
-      content: '# Target Updated Via Ctrl+S\n',
-      isDirty: true,
-    };
-    const saveRes = await performSaveDocument({
-      doc: editedDoc,
-      bridge,
-      fileHandles,
-      t,
-    });
-    assert.equal(saveRes.saved, true);
-    assert.equal(saveRes.updatedDoc?.isDirty, false);
-    assert.equal(saveRes.toast, t.toastSavedDirect('target.md'));
-    assert.notEqual(saveRes.toast, saveAsRes.toast);
-
-    assert.equal(fs.readFileSync(targetPath, 'utf8'), '# Target Updated Via Ctrl+S\n');
-    assert.equal(fs.readFileSync(originalPath, 'utf8'), '# Source Initial\n');
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-test('Electron Ctrl+S Save failure (res.ok === false or throw) never falls back to download and preserves isDirty', async () => {
+test('Desktop bridge Ctrl+S Save failure (res.ok === false or throw) never falls back to download and preserves isDirty', async () => {
   const fileHandles = new Map<string, NativeFileHandle>();
   const t = TRANSLATIONS['zh-TW'];
   const doc = makeDoc({
@@ -369,72 +265,6 @@ test('Electron Ctrl+S Save failure (res.ok === false or throw) never falls back 
   assert.equal(throwRes.updatedDoc, undefined);
   assert.equal(throwRes.toast, t.toastSaveFailed('IPC channel closed'));
   assert.equal(downloadCount, 0);
-});
-
-test('Electron Save As catches bridge rejection and non-md rejection without clearing isDirty or downloading', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vela-saveas-fail-'));
-  try {
-    const ops = createFileOps();
-    const fileHandles = new Map<string, NativeFileHandle>();
-    const t = TRANSLATIONS.en;
-    const doc = makeDoc({ name: 'draft.md', isDirty: true });
-    let downloadCount = 0;
-
-    // 1. Bridge throws
-    const throwingBridge: VelaDesktopBridge = {
-      getInitialFiles: async () => [],
-      saveFile: async () => ({ ok: false }),
-      saveAsFile: async () => {
-        throw new Error('IPC timeout');
-      },
-      onOpenFile: () => () => {},
-    };
-
-    const throwRes = await performSaveAsDocument({
-      doc,
-      bridge: throwingBridge,
-      fileHandles,
-      triggerDownload: () => {
-        downloadCount += 1;
-      },
-      t,
-    });
-    assert.equal(throwRes.saved, false);
-    assert.equal(throwRes.canceled, false);
-    assert.equal(throwRes.updatedDoc, undefined);
-    assert.equal(throwRes.toast, t.toastSaveAsFailed('IPC timeout'));
-    assert.equal(downloadCount, 0);
-
-    // 2. Non-.md path rejected by Electron fileOps
-    const badPath = path.join(dir, 'payload.html');
-    const bridge: VelaDesktopBridge = {
-      getInitialFiles: async () => [],
-      saveFile: async (fp, content) => ops.handleSaveFile({ filePath: fp, content }),
-      saveAsFile: async (req) =>
-        ops.handleSaveAsFile(req, {
-          showSaveDialog: async () => ({ canceled: false, filePath: badPath }),
-        }),
-      onOpenFile: () => () => {},
-    };
-
-    const nonMdRes = await performSaveAsDocument({
-      doc,
-      bridge,
-      fileHandles,
-      triggerDownload: () => {
-        downloadCount += 1;
-      },
-      t,
-    });
-    assert.equal(nonMdRes.saved, false);
-    assert.equal(nonMdRes.canceled, false);
-    assert.equal(nonMdRes.updatedDoc, undefined);
-    assert.match(nonMdRes.toast || '', /Save As failed:/);
-    assert.equal(fs.existsSync(badPath), false);
-    assert.equal(downloadCount, 0);
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
 });
 
 test('Web Save As non-AbortError returns failure toast without falling back to download', async () => {
@@ -594,8 +424,7 @@ test('applySavedDocumentUpdate preserves newer edits and isDirty when content ch
   assert.equal(nextDocs[0].filePath, 'C:\\new-dir\\new.md');
 });
 
-test('frontend and Electron sanitizeFileName have identical behavior across all edge cases', () => {
-  assert.equal(WEB_DEFAULT_FALLBACK_NAME, ELECTRON_DEFAULT_FALLBACK_NAME);
+test('frontend sanitizeFileName handles all edge cases', () => {
   assert.equal(sanitizeFileName, webSanitizeFileName);
 
   const testCases: Array<{ raw: unknown; fallback?: string; expected: string }> = [
@@ -643,25 +472,11 @@ test('frontend and Electron sanitizeFileName have identical behavior across all 
       tc.fallback === undefined
         ? webSanitizeFileName(tc.raw)
         : webSanitizeFileName(tc.raw, tc.fallback);
-    const electronResult =
-      tc.fallback === undefined
-        ? electronSanitizeFileName(tc.raw)
-        : electronSanitizeFileName(tc.raw, tc.fallback);
 
     assert.equal(
       webResult,
       tc.expected,
       `web sanitizeFileName(${JSON.stringify(tc.raw)}, ${JSON.stringify(tc.fallback)}) mismatch`
-    );
-    assert.equal(
-      electronResult,
-      tc.expected,
-      `electron sanitizeFileName(${JSON.stringify(tc.raw)}, ${JSON.stringify(tc.fallback)}) mismatch`
-    );
-    assert.equal(
-      webResult,
-      electronResult,
-      `parity mismatch for ${JSON.stringify(tc.raw)}`
     );
   }
 });

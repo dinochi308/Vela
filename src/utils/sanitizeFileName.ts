@@ -6,8 +6,6 @@ const ILLEGAL_FILENAME_CHARS_RE = /[<>:"/\\|?*\x00-\x1f\x7f]/g;
 
 /**
  * Pure ESM filename sanitizer for browser / Vite frontend.
- * Must stay behaviorally identical to `electron/sanitizeFileName.cjs`
- * (enforced by parity tests in `tests/web-save-as.test.ts`).
  */
 export function sanitizeFileName(
   rawName: unknown,

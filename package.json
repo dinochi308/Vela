@@ -5,86 +5,16 @@
   "license": "MIT",
   "author": "Vela",
   "description": "Vela — Lightweight Markdown & Table Viewer",
-  "main": "electron/main.cjs",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/electron-save-as.test.cjs tests/web-save-as.test.ts tests/branding-vela.test.cjs tests/storage-migration.test.ts tests/preview-click-to-edit.test.ts tests/tab-rename.test.ts tests/tab-reorder.test.ts tests/cli-file-open.test.cjs tests/recent-files.test.ts tests/toc.test.ts tests/recent-file-access.test.cjs tests/bridge-detect.test.ts tests/external-link.test.ts tests/markdown-table.test.ts tests/ui-batch2-utils.test.ts tests/table-context-menu.test.ts tests/window-title.test.ts tests/toc-width.test.ts",
+    "test": "node --test tests/web-save-as.test.ts tests/branding-vela.test.cjs tests/storage-migration.test.ts tests/preview-click-to-edit.test.ts tests/tab-rename.test.ts tests/tab-reorder.test.ts tests/recent-files.test.ts tests/toc.test.ts tests/bridge-detect.test.ts tests/external-link.test.ts tests/markdown-table.test.ts tests/ui-batch2-utils.test.ts tests/table-context-menu.test.ts tests/window-title.test.ts tests/toc-width.test.ts",
     "icons:generate": "node scripts/generate-icons.mjs",
-    "electron:build": "npm run build && electron-builder --win nsis",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build"
-  },
-  "build": {
-    "appId": "com.foliomd.viewer",
-    "productName": "Vela",
-    "directories": {
-      "output": "release"
-    },
-    "files": [
-      "dist/**/*",
-      "electron/**/*",
-      "build/icon.ico",
-      "!node_modules/**/*"
-    ],
-    "fileAssociations": [
-      {
-        "ext": "md",
-        "name": "Markdown Document",
-        "icon": "build/icon.ico",
-        "role": "Editor"
-      },
-      {
-        "ext": "markdown",
-        "name": "Markdown Document",
-        "icon": "build/icon.ico",
-        "role": "Editor"
-      },
-      {
-        "ext": "mdown",
-        "name": "Markdown Document",
-        "icon": "build/icon.ico",
-        "role": "Editor"
-      },
-      {
-        "ext": "mkd",
-        "name": "Markdown Document",
-        "icon": "build/icon.ico",
-        "role": "Editor"
-      }
-    ],
-    "win": {
-      "icon": "build/icon.ico",
-      "target": [
-        {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        }
-      ],
-      "signExecutable": false
-    },
-    "nsis": {
-      "artifactName": "Vela Setup ${version}.${ext}",
-      "installerIcon": "build/icon.ico",
-      "uninstallerIcon": "build/icon.ico",
-      "oneClick": false,
-      "perMachine": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "shortcutName": "Vela",
-      "include": "build/installer.nsh"
-    },
-    "compression": "maximum",
-    "electronLanguages": [
-      "zh-TW",
-      "en-US"
-    ]
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",
@@ -102,8 +32,6 @@
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.20",
-    "electron": "^45.5.0",
-    "electron-builder": "^26.8.1",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.15",
     "typescript": "^5.6.3",
