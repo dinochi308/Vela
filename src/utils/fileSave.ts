@@ -86,6 +86,24 @@ export const MARKDOWN_PICKER_TYPES: FilePickerAcceptType[] = [
   },
 ];
 
+export const OPEN_PICKER_TYPES: FilePickerAcceptType[] = [
+  {
+    description: 'Markdown & PDF Files',
+    accept: {
+      'text/markdown': ['.md', '.markdown', '.mdx'],
+      'text/plain': ['.txt'],
+      'application/pdf': ['.pdf'],
+    },
+  },
+  ...MARKDOWN_PICKER_TYPES,
+  {
+    description: 'PDF Files',
+    accept: {
+      'application/pdf': ['.pdf'],
+    },
+  },
+];
+
 export function formatTimestamp(epochMs: number): string {
   const d = new Date(epochMs);
   const pad = (n: number) => String(n).padStart(2, '0');

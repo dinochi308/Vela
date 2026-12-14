@@ -74,6 +74,7 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
     saveAsActiveDocument,
     resetSamples,
     statusToast,
+    pdfConversionStatus,
     recentFiles,
     openRecentFile,
     removeRecentFileEntry,
@@ -576,7 +577,7 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
       <input
         ref={fileInputRef}
         type="file"
-        accept=".md,.markdown,.mdx,.txt"
+        accept=".md,.markdown,.mdx,.txt,.pdf"
         multiple
         onChange={handleFileInputChange}
         className="hidden"
@@ -834,6 +835,7 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
         activeDocument={activeDocument}
         stats={stats}
         statusToast={statusToast}
+        pdfConversionStatus={pdfConversionStatus}
         stylePreset={stylePreset}
         t={t}
       />

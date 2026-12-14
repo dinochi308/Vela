@@ -3,6 +3,12 @@
 // leading 'v'. Keep entries short: they are shown in the What's New dialog.
 
 export const BUILT_IN_CHANGELOG: Readonly<Record<string, string>> = {
+  '2.1.0': [
+    '新增離線 PDF 轉 Markdown：支援拖入或以開啟檔案對話框選取一或多個 .pdf，本機完全離線解析（含繁體／簡體中文 CMap），不連網、不呼叫外部服務。',
+    '保留閱讀順序（含雙欄）、標題階層（# / ## / ###）、段落、清單、等寬程式碼區塊、GFM 表格與連結；多頁以 --- 區隔並過濾重複頁首頁尾。',
+    '防覆蓋輸出：桌面版於原 PDF 同資料夾自動寫出同名 .md（同名存在時自動編號為 名稱 (1).md），隨即開新分頁供編輯與儲存；瀏覽器版亦可離線轉換並開分頁。',
+    '非同步背景轉換與錯誤提示：大檔不凍結介面並於狀態列顯示轉換進度；掃描影像 PDF、加密 PDF 與損壞 PDF 提供繁中／英文明確提示。',
+  ].join('\n'),
   '2.0.0': [
     '新增 Christmas 聖誕風格：淺色走奶油雪白配聖誕紅、深色走冬夜松紅，切換風格時有節慶粒子轉場（深色→淺色飄拐杖糖、淺色→深色飄雪花，雪線推進、陣風節奏）。',
     '風格調整：移除 Swiss，保留 Studio（預設）、Paper、Mono、Terminal、Christmas 五種；舊的 Swiss 偏好會自動換成 Studio。',

@@ -145,13 +145,22 @@ export interface Translations {
   readonly docMetaWords: (count: number) => string;
   readonly docMetaTables: (count: number) => string;
   readonly tableAutoBreakoutHint: string;
+  readonly pdfConvertingStart: (name: string) => string;
+  readonly pdfConvertingProgress: (name: string, current: number, total: number) => string;
+  readonly pdfConvertedSaved: (name: string) => string;
+  readonly pdfConvertedTabOnly: (name: string) => string;
+  readonly pdfConvertedBatch: (ok: number, failed: number) => string;
+  readonly pdfErrorNoText: (name: string) => string;
+  readonly pdfErrorPassword: (name: string) => string;
+  readonly pdfErrorCorrupted: (name: string) => string;
+  readonly pdfErrorGeneric: (name: string, reason?: string) => string;
 }
 
 export const TRANSLATIONS: Record<Locale, Translations> = {
   'zh-TW': {
     appName: 'Vela',
-    openMd: '開啟 .md',
-    openMdTitle: '開啟本機 .md 檔案 (Ctrl+O)',
+    openMd: '開啟檔案',
+    openMdTitle: '開啟本機 .md 或 .pdf 檔案 (Ctrl+O)',
     newTab: '新分頁',
     newTabTitle: '新增空白分頁',
     save: '儲存',
@@ -240,15 +249,15 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     statusLines: '行數',
     statusWords: '字數',
     statusTables: '表格',
-    dropHint: '拖曳 .md 檔案至任意處即可開啟 · Ctrl+F 內文搜尋',
+    dropHint: '拖曳 .md / .pdf 檔案至任意處即可開啟 · Ctrl+F 內文搜尋',
     splitDividerTitle: '拖曳調整左右寬度（雙擊還原 50/50）',
     emptyTitle: '沒有開啟中的分頁',
     emptySubtitlePrefix: '直接拖曳',
-    emptySubtitleSuffix: '檔案至此視窗，或點擊下方按鈕開啟文件。',
-    openFileBtn: '開啟 .md 檔案',
+    emptySubtitleSuffix: '或 .pdf 檔案至此視窗，或點擊下方按鈕開啟文件。',
+    openFileBtn: '開啟 .md / .pdf 檔案',
     newBlankTabBtn: '新增空白分頁',
-    dropOverlayTitle: '放開滑鼠以新分頁開啟 .md 檔案',
-    dropOverlaySubtitle: '支援多檔同時拖曳 · GFM 表格即時渲染',
+    dropOverlayTitle: '放開滑鼠以開啟 .md 或將 .pdf 轉為 Markdown',
+    dropOverlaySubtitle: '支援多檔同時拖曳 · 離線 PDF 轉 Markdown · GFM 表格即時渲染',
     quickFindPlaceholder: '搜尋檔案名稱或本頁標題...',
     quickFindFiles: '已開啟的檔案',
     quickFindHeadings: '本頁標題',
@@ -273,7 +282,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     findPrev: '上一個 (Shift+Enter)',
     findNext: '下一個 (Enter)',
     findClose: '關閉 (Esc)',
-    toastInvalidFile: '請選擇 .md 或 .markdown 檔案',
+    toastInvalidFile: '請選擇 .md、.markdown 或 .pdf 檔案',
     toastLoaded: (n) => `已開啟 ${n} 個檔案`,
     toastSaved: (name) => `已下載 ${name}`,
     toastSavedDirect: (name) => `已直接存回本機：${name}`,
@@ -291,11 +300,21 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     docMetaWords: (n) => `${n.toLocaleString()} 字`,
     docMetaTables: (n) => `${n} 張表格`,
     tableAutoBreakoutHint: '自動破格延展寬度',
+    pdfConvertingStart: (name) => `正在轉換 ${name}…`,
+    pdfConvertingProgress: (name, current, total) => `正在轉換 ${name}（第 ${current}/${total} 頁）…`,
+    pdfConvertedSaved: (name) => `已轉換並儲存：${name}`,
+    pdfConvertedTabOnly: (name) => `已轉換 ${name}（未自動寫入原資料夾，請按 Ctrl+S 另存）`,
+    pdfConvertedBatch: (ok, failed) => `已轉換 ${ok} 份 PDF，${failed} 份失敗`,
+    pdfErrorNoText: (name) => `${name}：此 PDF 沒有可擷取文字（可能是掃描影像 PDF）`,
+    pdfErrorPassword: (name) => `${name}：此 PDF 受密碼保護或已加密，無法轉換`,
+    pdfErrorCorrupted: (name) => `${name}：PDF 檔案損壞或格式無效`,
+    pdfErrorGeneric: (name, reason) =>
+      reason ? `${name}：PDF 轉換失敗（${reason}）` : `${name}：PDF 轉換失敗`,
   },
   en: {
     appName: 'Vela',
-    openMd: 'Open .md',
-    openMdTitle: 'Open local .md file (Ctrl+O)',
+    openMd: 'Open File',
+    openMdTitle: 'Open local .md or .pdf file (Ctrl+O)',
     newTab: 'New Tab',
     newTabTitle: 'Create blank tab',
     save: 'Save',
@@ -385,15 +404,15 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     statusLines: 'Lines',
     statusWords: 'Words',
     statusTables: 'Tables',
-    dropHint: 'Drop .md files anywhere · Ctrl+F to find in doc',
+    dropHint: 'Drop .md / .pdf files anywhere · Ctrl+F to find in doc',
     splitDividerTitle: 'Drag to resize panes (double-click to reset 50/50)',
     emptyTitle: 'No open tabs',
     emptySubtitlePrefix: 'Drag and drop',
-    emptySubtitleSuffix: 'files anywhere in this window, or use the buttons below.',
-    openFileBtn: 'Open .md File',
+    emptySubtitleSuffix: 'or .pdf files anywhere in this window, or use the buttons below.',
+    openFileBtn: 'Open .md / .pdf File',
     newBlankTabBtn: 'New Blank Tab',
-    dropOverlayTitle: 'Drop to open .md file in a new tab',
-    dropOverlaySubtitle: 'Multi-file drop supported · Instant GFM table rendering',
+    dropOverlayTitle: 'Drop to open .md or convert .pdf to Markdown',
+    dropOverlaySubtitle: 'Multi-file drop · Offline PDF to Markdown · Instant GFM tables',
     quickFindPlaceholder: 'Search open files or headings...',
     quickFindFiles: 'Open Files',
     quickFindHeadings: 'Headings In Current File',
@@ -418,7 +437,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     findPrev: 'Previous (Shift+Enter)',
     findNext: 'Next (Enter)',
     findClose: 'Close (Esc)',
-    toastInvalidFile: 'Please select .md or .markdown files',
+    toastInvalidFile: 'Please select .md, .markdown, or .pdf files',
     toastLoaded: (n) => `Opened ${n} ${n === 1 ? 'file' : 'files'}`,
     toastSaved: (name) => `Downloaded ${name}`,
     toastSavedDirect: (name) => `Saved directly to ${name}`,
@@ -436,5 +455,19 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     docMetaWords: (n) => `${n.toLocaleString()} words`,
     docMetaTables: (n) => `${n} ${n === 1 ? 'table' : 'tables'}`,
     tableAutoBreakoutHint: 'Auto-expanded width',
+    pdfConvertingStart: (name) => `Converting ${name}…`,
+    pdfConvertingProgress: (name, current, total) =>
+      `Converting ${name} (page ${current}/${total})…`,
+    pdfConvertedSaved: (name) => `Converted and saved: ${name}`,
+    pdfConvertedTabOnly: (name) => `Converted ${name} (press Ctrl+S to save locally)`,
+    pdfConvertedBatch: (ok, failed) =>
+      `Converted ${ok} PDF${ok === 1 ? '' : 's'}, ${failed} failed`,
+    pdfErrorNoText: (name) =>
+      `${name}: No extractable text in this PDF (possibly a scanned image PDF)`,
+    pdfErrorPassword: (name) =>
+      `${name}: This PDF is password-protected or encrypted and cannot be converted`,
+    pdfErrorCorrupted: (name) => `${name}: PDF file is corrupted or invalid`,
+    pdfErrorGeneric: (name, reason) =>
+      reason ? `${name}: PDF conversion failed (${reason})` : `${name}: PDF conversion failed`,
   },
 };

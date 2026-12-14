@@ -3,6 +3,7 @@ import { INITIAL_DOCUMENTS } from '../data/mockData';
 import type { Translations } from '../i18n/translations';
 import type {
   DesktopFilePayload,
+  DesktopPdfDescriptor,
   MarkdownDocument,
   NativeFileHandle,
   RecentFileEntry,
@@ -13,10 +14,12 @@ import {
   formatTimestamp,
   isAbortError,
   isSameFilePath,
-  MARKDOWN_PICKER_TYPES,
+  OPEN_PICKER_TYPES,
   performSaveAsDocument,
   performSaveDocument,
 } from '../utils/fileSave';
+import { isPdfFileName, resolveUniqueMarkdownName } from '../utils/pdfOutputName';
+import { PdfConversionError } from '../utils/pdfToMarkdownCore';
 import {
   clearDocumentStorage,
   readStorageWithMigration,
@@ -106,6 +109,7 @@ export function useDocuments(t: Translations) {
   const [activeId, setActiveId] = useState<string>(() => loadPersistedActiveId(documents));
   const [untitledCount, setUntitledCount] = useState<number>(1);
   const [statusToast, setStatusToast] = useState<string | null>(null);
+  const [pdfConversionStatus, setPdfConversionStatus] = useState<string | null>(null);
   const [recentFiles, setRecentFiles] = useState<RecentFileEntry[]>(() =>
     parseRecentFiles(readRecentStorage())
   );
@@ -115,12 +119,17 @@ export function useDocuments(t: Translations) {
   const toastTimerRef = useRef<number | null>(null);
   const isSavingRef = useRef<boolean>(false);
   const recentFilesRef = useRef<RecentFileEntry[]>(recentFiles);
+  const documentsRef = useRef<MarkdownDocument[]>(documents);
 
   useEffect(() => {
     recentFilesRef.current = recentFiles;
   }, [recentFiles]);
 
-  const showToast = useCallback((message: string) => {
+  useEffect(() => {
+    documentsRef.current = documents;
+  }, [documents]);
+
+  const showToast = useCallback((message: string, durationMs: number = 2600) => {
     setStatusToast(message);
     if (toastTimerRef.current !== null) {
       window.clearTimeout(toastTimerRef.current);
@@ -128,7 +137,7 @@ export function useDocuments(t: Translations) {
     toastTimerRef.current = window.setTimeout(() => {
       setStatusToast(null);
       toastTimerRef.current = null;
-    }, 2600);
+    }, durationMs);
   }, []);
 
   const recordRecentOpen = useCallback((filePath: string, name: string) => {
@@ -167,7 +176,193 @@ export function useDocuments(t: Translations) {
     [recordRecentOpen]
   );
 
-  // Desktop Electron bridge: open .md files passed via double-click or CLI
+  const formatPdfError = useCallback(
+    (fileName: string, err: unknown): string => {
+      if (err instanceof PdfConversionError) {
+        switch (err.code) {
+          case 'NO_TEXT_LAYER':
+            return t.pdfErrorNoText(fileName);
+          case 'PASSWORD_REQUIRED':
+            return t.pdfErrorPassword(fileName);
+          case 'CORRUPTED_PDF':
+            return t.pdfErrorCorrupted(fileName);
+          default:
+            return t.pdfErrorGeneric(fileName, err.message);
+        }
+      }
+      const msg = err instanceof Error ? err.message : String(err);
+      return t.pdfErrorGeneric(fileName, msg);
+    },
+    [t]
+  );
+
+  /**
+   * Convert a single PDF's raw bytes into Markdown.
+   * - When `sourcePath` is provided in Tauri desktop, atomically writes `name.md`
+   *   (or `name (1).md`, ...) into the original PDF's folder and opens it as a tab.
+   * - Otherwise opens a new editable tab (and in desktop single-drop mode, offers
+   *   Save As without silently overwriting).
+   */
+  const convertSinglePdf = useCallback(
+    async (
+      fileName: string,
+      bytes: Uint8Array,
+      options?: { sourcePath?: string; offerSaveAs?: boolean }
+    ): Promise<{ ok: true; savedToDisk: boolean; outputName: string } | { ok: false; error: string }> => {
+      try {
+        setPdfConversionStatus(t.pdfConvertingStart(fileName));
+        const { convertPdfBytesToMarkdown } = await import('../utils/pdfConverter');
+        const result = await convertPdfBytesToMarkdown(bytes, {
+          onProgress: ({ currentPage, totalPages }) => {
+            setPdfConversionStatus(t.pdfConvertingProgress(fileName, currentPage, totalPages));
+          },
+        });
+
+        const bridge = (window as WindowWithFilePicker).velaDesktop;
+
+        // Desktop path known: write directly to the same folder with auto-numbering
+        if (options?.sourcePath && bridge?.writeConvertedMarkdown) {
+          const payload = await bridge.writeConvertedMarkdown(options.sourcePath, result.markdown);
+          ingestDesktopPayload(payload);
+          return { ok: true, savedToDisk: true, outputName: payload.name };
+        }
+
+        // Open as a new editable tab with non-colliding display name
+        const existingNames = documentsRef.current.map((d) => d.name);
+        const mdName = resolveUniqueMarkdownName(fileName, existingNames);
+        const byteLength = new TextEncoder().encode(result.markdown).length;
+        const docId = `pdf-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        const newDoc: MarkdownDocument = {
+          id: docId,
+          name: mdName,
+          folder: 'local',
+          content: result.markdown,
+          sizeBytes: byteLength,
+          lastModified: formatTimestamp(Date.now()),
+          isSample: false,
+          isDirty: true,
+        };
+
+        setDocuments((prev) => [...prev, newDoc]);
+        setActiveId(docId);
+
+        // Desktop drop without OS path: offer Save As dialog so user can pick folder without overwriting
+        if (options?.offerSaveAs && bridge?.saveAsFile) {
+          const saveRes = await bridge.saveAsFile({
+            content: result.markdown,
+            defaultName: mdName,
+          });
+          if (saveRes?.ok && saveRes.filePath) {
+            const savedName = saveRes.name || mdName;
+            setDocuments((prev) =>
+              prev.map((d) =>
+                d.id === docId
+                  ? {
+                      ...d,
+                      name: savedName,
+                      folder: saveRes.folder || d.folder,
+                      filePath: saveRes.filePath,
+                      sizeBytes: saveRes.sizeBytes ?? byteLength,
+                      lastModified: formatTimestamp(saveRes.lastModifiedMs || Date.now()),
+                      isDirty: false,
+                    }
+                  : d
+              )
+            );
+            recordRecentOpen(saveRes.filePath, savedName);
+            return { ok: true, savedToDisk: true, outputName: savedName };
+          }
+        }
+
+        return { ok: true, savedToDisk: false, outputName: mdName };
+      } catch (err) {
+        return { ok: false, error: formatPdfError(fileName, err) };
+      } finally {
+        setPdfConversionStatus(null);
+      }
+    },
+    [formatPdfError, ingestDesktopPayload, recordRecentOpen, t]
+  );
+
+  const processPdfBatch = useCallback(
+    async (
+      items: ReadonlyArray<
+        | { kind: 'file'; file: File }
+        | { kind: 'desktop'; descriptor: DesktopPdfDescriptor }
+      >
+    ) => {
+      if (items.length === 0) return;
+      const bridge = (window as WindowWithFilePicker).velaDesktop;
+      let okCount = 0;
+      let failCount = 0;
+      let lastError = '';
+      let lastSavedToDisk = false;
+      let lastOutputName = '';
+
+      for (const item of items) {
+        if (item.kind === 'desktop') {
+          if (!bridge?.readPdfBytes) {
+            failCount += 1;
+            lastError = t.pdfErrorGeneric(item.descriptor.name);
+            continue;
+          }
+          try {
+            const bytes = await bridge.readPdfBytes(item.descriptor.filePath);
+            const res = await convertSinglePdf(item.descriptor.name, bytes, {
+              sourcePath: item.descriptor.filePath,
+            });
+            if (res.ok) {
+              okCount += 1;
+              lastSavedToDisk = res.savedToDisk;
+              lastOutputName = res.outputName;
+            } else {
+              failCount += 1;
+              lastError = res.error;
+            }
+          } catch (err) {
+            failCount += 1;
+            lastError = formatPdfError(item.descriptor.name, err);
+          }
+        } else {
+          try {
+            const buf = await item.file.arrayBuffer();
+            const res = await convertSinglePdf(item.file.name, new Uint8Array(buf), {
+              offerSaveAs: items.length === 1,
+            });
+            if (res.ok) {
+              okCount += 1;
+              lastSavedToDisk = res.savedToDisk;
+              lastOutputName = res.outputName;
+            } else {
+              failCount += 1;
+              lastError = res.error;
+            }
+          } catch (err) {
+            failCount += 1;
+            lastError = formatPdfError(item.file.name, err);
+          }
+        }
+      }
+
+      if (failCount > 0 && okCount === 0) {
+        showToast(lastError, 5000);
+      } else if (failCount > 0) {
+        showToast(t.pdfConvertedBatch(okCount, failCount), 5000);
+      } else if (okCount === 1) {
+        showToast(
+          lastSavedToDisk
+            ? t.pdfConvertedSaved(lastOutputName)
+            : t.pdfConvertedTabOnly(lastOutputName),
+          3600
+        );
+      } else if (okCount > 1) {
+        showToast(t.toastLoaded(okCount), 3200);
+      }
+    },
+    [convertSinglePdf, formatPdfError, showToast, t]
+  );
+
+  // Desktop bridge: open .md and .pdf files passed via double-click or CLI
   useEffect(() => {
     const bridge = (window as WindowWithFilePicker).velaDesktop;
     if (!bridge) return;
@@ -178,9 +373,26 @@ export function useDocuments(t: Translations) {
       }
     });
 
-    const unsubscribe = bridge.onOpenFile(ingestDesktopPayload);
-    return unsubscribe;
-  }, [ingestDesktopPayload]);
+    if (bridge.getInitialPdfs) {
+      void bridge.getInitialPdfs().then((pdfs) => {
+        if (Array.isArray(pdfs) && pdfs.length > 0) {
+          void processPdfBatch(pdfs.map((descriptor) => ({ kind: 'desktop', descriptor })));
+        }
+      });
+    }
+
+    const unsubscribeMd = bridge.onOpenFile(ingestDesktopPayload);
+    const unsubscribePdf = bridge.onOpenPdf
+      ? bridge.onOpenPdf((descriptor) => {
+          void processPdfBatch([{ kind: 'desktop', descriptor }]);
+        })
+      : () => {};
+
+    return () => {
+      unsubscribeMd();
+      unsubscribePdf();
+    };
+  }, [ingestDesktopPayload, processPdfBatch]);
 
   const removeRecentFileEntry = useCallback((filePath: string): RecentFileEntry | null => {
     const result = removeRecentFile(recentFilesRef.current, filePath);
@@ -243,43 +455,80 @@ export function useDocuments(t: Translations) {
 
   const loadFiles = useCallback(
     async (fileList: FileList | File[]) => {
-      const files = Array.from(fileList).filter((f) => isMarkdownFile(f.name));
-      if (files.length === 0) {
+      const allFiles = Array.from(fileList);
+      const mdFiles = allFiles.filter((f) => isMarkdownFile(f.name));
+      const pdfFiles = allFiles.filter((f) => isPdfFileName(f.name));
+
+      if (mdFiles.length === 0 && pdfFiles.length === 0) {
         showToast(t.toastInvalidFile);
         return;
       }
 
-      const loaded: MarkdownDocument[] = await Promise.all(
-        files.map(async (file) => {
-          const text = await file.text();
-          return {
-            id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-            name: file.name,
-            folder: 'local',
-            content: text,
-            sizeBytes: file.size,
-            lastModified: formatTimestamp(file.lastModified || Date.now()),
-            isSample: false,
-          };
-        })
-      );
+      if (mdFiles.length > 0) {
+        const loaded: MarkdownDocument[] = await Promise.all(
+          mdFiles.map(async (file) => {
+            const text = await file.text();
+            return {
+              id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+              name: file.name,
+              folder: 'local',
+              content: text,
+              sizeBytes: file.size,
+              lastModified: formatTimestamp(file.lastModified || Date.now()),
+              isSample: false,
+            };
+          })
+        );
 
-      setDocuments((prev) => {
-        const incomingNames = new Set(loaded.map((d) => d.name));
-        const remaining = prev.filter((d) => !incomingNames.has(d.name));
-        return [...remaining, ...loaded];
-      });
+        setDocuments((prev) => {
+          const incomingNames = new Set(loaded.map((d) => d.name));
+          const remaining = prev.filter((d) => !incomingNames.has(d.name));
+          return [...remaining, ...loaded];
+        });
 
-      setActiveId(loaded[loaded.length - 1].id);
-      showToast(t.toastLoaded(loaded.length));
+        setActiveId(loaded[loaded.length - 1].id);
+        if (pdfFiles.length === 0) {
+          showToast(t.toastLoaded(loaded.length));
+        }
+      }
+
+      if (pdfFiles.length > 0) {
+        await processPdfBatch(pdfFiles.map((file) => ({ kind: 'file', file })));
+      }
     },
-    [showToast, t]
+    [processPdfBatch, showToast, t]
   );
 
-  // Open local files via File System Access API (enables direct overwrite save)
+  // Open local files via Tauri native dialog (desktop) or File System Access API (web)
   // Returns true if handled natively, false if caller should trigger <input type="file">
   const openLocalWithFilePicker = useCallback(async (): Promise<boolean> => {
     const win = window as WindowWithFilePicker;
+
+    // 1. Tauri desktop native dialog (gives full paths so PDF -> .md writes to same folder)
+    if (win.velaDesktop?.pickOpenFiles) {
+      try {
+        const picked = await win.velaDesktop.pickOpenFiles();
+        if (picked.canceled) return true;
+        if (picked.markdownFiles.length === 0 && picked.pdfFiles.length === 0) {
+          showToast(t.toastInvalidFile);
+          return true;
+        }
+        picked.markdownFiles.forEach(ingestDesktopPayload);
+        if (picked.markdownFiles.length > 0 && picked.pdfFiles.length === 0) {
+          showToast(t.toastLoaded(picked.markdownFiles.length));
+        }
+        if (picked.pdfFiles.length > 0) {
+          await processPdfBatch(
+            picked.pdfFiles.map((descriptor) => ({ kind: 'desktop', descriptor }))
+          );
+        }
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    // 2. Browser File System Access API
     if (typeof win.showOpenFilePicker !== 'function') {
       return false;
     }
@@ -287,14 +536,19 @@ export function useDocuments(t: Translations) {
     try {
       const handles = await win.showOpenFilePicker({
         multiple: true,
-        types: MARKDOWN_PICKER_TYPES,
+        types: OPEN_PICKER_TYPES,
       });
 
       if (!handles || handles.length === 0) return true;
 
       const loaded: MarkdownDocument[] = [];
+      const pdfFiles: File[] = [];
       for (const handle of handles) {
         const file = await handle.getFile();
+        if (isPdfFileName(file.name)) {
+          pdfFiles.push(file);
+          continue;
+        }
         if (!isMarkdownFile(file.name)) continue;
         const text = await file.text();
         const id = `handle-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -310,18 +564,26 @@ export function useDocuments(t: Translations) {
         });
       }
 
-      if (loaded.length === 0) {
+      if (loaded.length === 0 && pdfFiles.length === 0) {
         showToast(t.toastInvalidFile);
         return true;
       }
 
-      setDocuments((prev) => {
-        const incomingNames = new Set(loaded.map((d) => d.name));
-        const remaining = prev.filter((d) => !incomingNames.has(d.name));
-        return [...remaining, ...loaded];
-      });
-      setActiveId(loaded[loaded.length - 1].id);
-      showToast(t.toastLoaded(loaded.length));
+      if (loaded.length > 0) {
+        setDocuments((prev) => {
+          const incomingNames = new Set(loaded.map((d) => d.name));
+          const remaining = prev.filter((d) => !incomingNames.has(d.name));
+          return [...remaining, ...loaded];
+        });
+        setActiveId(loaded[loaded.length - 1].id);
+        if (pdfFiles.length === 0) {
+          showToast(t.toastLoaded(loaded.length));
+        }
+      }
+
+      if (pdfFiles.length > 0) {
+        await processPdfBatch(pdfFiles.map((file) => ({ kind: 'file', file })));
+      }
       return true;
     } catch (err) {
       // User cancelled picker — do not fall back to second dialog
@@ -330,7 +592,7 @@ export function useDocuments(t: Translations) {
       }
       return false;
     }
-  }, [showToast, t]);
+  }, [ingestDesktopPayload, processPdfBatch, showToast, t]);
 
   const createNewTab = useCallback(() => {
     const name = `untitled-${untitledCount}.md`;
@@ -480,6 +742,7 @@ export function useDocuments(t: Translations) {
     saveAsActiveDocument,
     resetSamples,
     statusToast,
+    pdfConversionStatus,
     recentFiles,
     openRecentFile,
     removeRecentFileEntry,

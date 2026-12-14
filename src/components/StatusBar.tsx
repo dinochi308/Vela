@@ -5,6 +5,7 @@ export interface StatusBarProps {
   readonly activeDocument: MarkdownDocument | null;
   readonly stats: DocumentStats;
   readonly statusToast: string | null;
+  readonly pdfConversionStatus?: string | null;
   readonly stylePreset: StylePreset;
   readonly t: Translations;
 }
@@ -13,6 +14,7 @@ export function StatusBar({
   activeDocument,
   stats,
   statusToast,
+  pdfConversionStatus,
   stylePreset,
   t,
 }: StatusBarProps) {
@@ -59,11 +61,27 @@ export function StatusBar({
           </>
         )}
 
-        {statusToast && (
+        {pdfConversionStatus && (
           <span
-            className={`px-2 py-0.5 bg-accent-tint text-accent text-[10px] whitespace-nowrap ${
+            role="status"
+            aria-live="polite"
+            className={`inline-flex items-center gap-1.5 px-2 py-0.5 bg-accent-tint text-accent text-[10px] whitespace-nowrap ${
               isTerminal ? 'rounded-none border border-accent/40' : isMono ? 'rounded-[2px]' : 'rounded'
             }`}
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse flex-shrink-0" />
+            {pdfConversionStatus}
+          </span>
+        )}
+
+        {!pdfConversionStatus && statusToast && (
+          <span
+            role="status"
+            aria-live="polite"
+            className={`px-2 py-0.5 bg-accent-tint text-accent text-[10px] whitespace-nowrap truncate max-w-[420px] ${
+              isTerminal ? 'rounded-none border border-accent/40' : isMono ? 'rounded-[2px]' : 'rounded'
+            }`}
+            title={statusToast}
           >
             {statusToast}
           </span>

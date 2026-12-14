@@ -11,6 +11,9 @@ use std::path::{Path, PathBuf};
 /// Read size cap, aligned with electron/fileOps.cjs (10 MB).
 pub const MAX_READ_BYTES: u64 = 10 * 1024 * 1024;
 
+/// Read size cap for PDF files to be converted locally (100 MB).
+pub const MAX_PDF_READ_BYTES: u64 = 100 * 1024 * 1024;
+
 /// Extensions the app may open/write, aligned with the 6 entries of
 /// electron/fileOps.cjs isMarkdownPath.
 pub const MARKDOWN_EXTENSIONS: [&str; 6] = ["md", "markdown", "mdown", "mkd", "mdx", "txt"];
@@ -56,6 +59,97 @@ pub fn is_markdown_path(p: &str) -> bool {
         .and_then(|e| e.to_str())
         .map(|e| MARKDOWN_EXTENSIONS.contains(&e.to_ascii_lowercase().as_str()))
         .unwrap_or(false)
+}
+
+pub fn is_pdf_path(p: &str) -> bool {
+    Path::new(strip_path_quotes(p))
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.eq_ignore_ascii_case("pdf"))
+        .unwrap_or(false)
+}
+
+/// Extract candidate PDF file paths from CLI argv.
+pub fn extract_pdf_args<I, F>(argv: I, exists: F) -> Vec<String>
+where
+    I: IntoIterator<Item = String>,
+    F: Fn(&str) -> bool,
+{
+    let mut out: Vec<String> = Vec::new();
+    for arg in argv {
+        let s = strip_path_quotes(&arg).trim().to_string();
+        if s.is_empty() || s.starts_with('-') || !is_pdf_path(&s) || !exists(&s) {
+            continue;
+        }
+        let key = normalize_key(&s);
+        if out.iter().any(|o| normalize_key(o) == key) {
+            continue;
+        }
+        out.push(s);
+    }
+    out
+}
+
+/// Compute the next non-existing `.md` sibling path for a PDF file:
+/// `name.md`, `name (1).md`, `name (2).md`, ...
+pub fn next_available_markdown_path(pdf_path: &Path) -> Option<PathBuf> {
+    let parent = pdf_path.parent()?;
+    let stem = pdf_path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or("document");
+    let first = parent.join(format!("{}.md", stem));
+    if !first.exists() {
+        return Some(first);
+    }
+    for i in 1..10_000u32 {
+        let candidate = parent.join(format!("{} ({}).md", stem, i));
+        if !candidate.exists() {
+            return Some(candidate);
+        }
+    }
+    None
+}
+
+/// Atomically write converted Markdown next to `pdf_path` without ever
+/// overwriting an existing file (`name.md`, `name (1).md`, ...).
+pub fn write_markdown_no_overwrite(pdf_path: &Path, content: &str) -> Result<PathBuf, std::io::Error> {
+    use std::io::Write;
+    let parent = pdf_path.parent().ok_or_else(|| {
+        std::io::Error::new(std::io::ErrorKind::InvalidInput, "PDF path has no parent directory")
+    })?;
+    let stem = pdf_path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or("document");
+
+    for attempt in 0..10_000u32 {
+        let name = if attempt == 0 {
+            format!("{}.md", stem)
+        } else {
+            format!("{} ({}).md", stem, attempt)
+        };
+        let candidate = parent.join(name);
+        match std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&candidate)
+        {
+            Ok(mut file) => {
+                file.write_all(content.as_bytes())?;
+                return Ok(candidate);
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(e),
+        }
+    }
+
+    Err(std::io::Error::new(
+        std::io::ErrorKind::AlreadyExists,
+        "could not allocate unique .md filename",
+    ))
 }
 
 /// Case-insensitive comparison key on Windows, exact elsewhere. Existing
@@ -392,5 +486,50 @@ mod tests {
         assert!(json.contains("\"filePath\":\"C:\\\\docs\\\\a.md\""));
         assert!(json.contains("\"sizeBytes\""));
         assert!(json.contains("\"lastModifiedMs\""));
+    }
+
+    #[test]
+    fn is_pdf_path_and_extract_pdf_args_work() {
+        assert!(is_pdf_path("report.pdf"));
+        assert!(is_pdf_path("\"C:\\docs\\ANNUAL.PDF\""));
+        assert!(!is_pdf_path("report.md"));
+        assert!(!is_pdf_path("report.pdf.exe"));
+
+        let exists = |p: &str| p != "C:\\missing.pdf";
+        let args = vec![
+            "\"C:\\docs\\a.pdf\"".to_string(),
+            "C:\\docs\\A.PDF".to_string(),
+            "C:\\missing.pdf".to_string(),
+            "C:\\docs\\note.md".to_string(),
+            "--flag".to_string(),
+        ];
+        let out = extract_pdf_args(args, exists);
+        assert_eq!(out.len(), 1);
+        assert_eq!(out[0], "C:\\docs\\a.pdf");
+    }
+
+    #[test]
+    fn write_markdown_no_overwrite_auto_numbers_without_overwriting() {
+        let dir = std::env::temp_dir().join("vela-pdf-no-overwrite-test");
+        std::fs::remove_dir_all(&dir).ok();
+        std::fs::create_dir_all(&dir).unwrap();
+        let pdf = dir.join("spec.pdf");
+        std::fs::write(&pdf, b"%PDF-1.4").unwrap();
+
+        let p0 = write_markdown_no_overwrite(&pdf, "# First").unwrap();
+        assert_eq!(p0.file_name().unwrap(), "spec.md");
+        let p1 = write_markdown_no_overwrite(&pdf, "# Second").unwrap();
+        assert_eq!(p1.file_name().unwrap(), "spec (1).md");
+        let p2 = write_markdown_no_overwrite(&pdf, "# Third").unwrap();
+        assert_eq!(p2.file_name().unwrap(), "spec (2).md");
+
+        assert_eq!(std::fs::read_to_string(&p0).unwrap(), "# First");
+        assert_eq!(std::fs::read_to_string(&p1).unwrap(), "# Second");
+        assert_eq!(std::fs::read_to_string(&p2).unwrap(), "# Third");
+
+        let next = next_available_markdown_path(&pdf).unwrap();
+        assert_eq!(next.file_name().unwrap(), "spec (3).md");
+
+        std::fs::remove_dir_all(&dir).ok();
     }
 }

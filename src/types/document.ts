@@ -57,12 +57,32 @@ export interface DesktopSaveAsResult {
   readonly error?: string;
 }
 
+export interface DesktopPdfDescriptor {
+  readonly filePath: string;
+  readonly name: string;
+  readonly sizeBytes: number;
+}
+
+export interface DesktopPickedFilesResult {
+  readonly markdownFiles: DesktopFilePayload[];
+  readonly pdfFiles: DesktopPdfDescriptor[];
+  readonly canceled: boolean;
+}
+
 export interface VelaDesktopBridge {
   readonly getInitialFiles: () => Promise<DesktopFilePayload[]>;
+  readonly getInitialPdfs?: () => Promise<DesktopPdfDescriptor[]>;
   readonly readFileByPath?: (filePath: string) => Promise<DesktopFilePayload | null>;
+  readonly pickOpenFiles?: () => Promise<DesktopPickedFilesResult>;
+  readonly readPdfBytes?: (filePath: string) => Promise<Uint8Array>;
+  readonly writeConvertedMarkdown?: (
+    pdfPath: string,
+    content: string
+  ) => Promise<DesktopFilePayload>;
   readonly saveFile: (filePath: string, content: string) => Promise<DesktopSaveResult>;
   readonly saveAsFile: (payload: DesktopSaveAsRequest) => Promise<DesktopSaveAsResult>;
   readonly onOpenFile: (cb: (payload: DesktopFilePayload) => void) => () => void;
+  readonly onOpenPdf?: (cb: (payload: DesktopPdfDescriptor) => void) => () => void;
 }
 
 export interface FilePickerAcceptType {

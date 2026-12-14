@@ -3,7 +3,7 @@
 </h1>
 
 <p align="center">
-  <a href="https://github.com/dinochi308/Vela/releases"><img src="https://img.shields.io/badge/version-2.0.0-blue" alt="Version 2.0.0" /></a>
+  <a href="https://github.com/dinochi308/Vela/releases"><img src="https://img.shields.io/badge/version-2.1.0-blue" alt="Version 2.1.0" /></a>
   <img src="https://img.shields.io/badge/license-MIT-green" alt="License: MIT" />
   <img src="https://img.shields.io/badge/platform-Windows-lightgrey" alt="Platform: Windows" />
   <img src="https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white" alt="Tauri 2" />
@@ -91,7 +91,7 @@ The app runs in the browser out of the box with four built-in sample documents, 
 
 ## Download
 
-Grab `Vela_2.0.0_x64-setup.exe` from the [**v2.0.0 GitHub Release**](https://github.com/dinochi308/Vela/releases/tag/v2.0.0).
+Grab `Vela_2.1.0_x64-setup.exe` from the [**v2.1.0 GitHub Release**](https://github.com/dinochi308/Vela/releases/tag/v2.1.0).
 
 **Known limitations:**
 
