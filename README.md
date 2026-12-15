@@ -102,8 +102,13 @@ Grab `Vela_2.2.0_x64-setup.exe` from the [**v2.2.0 GitHub Release**](https://git
 
 Vela's in-app updater verifies every `update-manifest.json` using an **Ed25519** signature before trusting the update metadata or downloading any binary:
 
-1. **Key management (never commit the private key):**
-   Generate an Ed25519 keypair offline (using Node.js 18+ `node:crypto`) and store the private key outside the repository (e.g., local encrypted vault or CI secret). Embed the 64-character hex public key at build time via `VELA_UPDATE_PUBLIC_KEY` (or override via the `VELA_UPDATE_PUBLIC_KEY` environment variable for local simulation tests):
+- **Official release Ed25519 public key (`VELA_UPDATE_PUBLIC_KEY`):**
+  ```text
+  02b5fb16dd2ab1e343b15b3329ef07cf1f7af1348fe0dc7579015cdc5b835753
+  ```
+
+1. **Key management & build-time injection (never commit the private key):**
+   Keep the corresponding Ed25519 private key (`vela-update-ed25519.key`, PKCS#8 PEM) strictly outside the repository (e.g., local encrypted vault or CI secret). Embed the 64-character hex public key at build time via `VELA_UPDATE_PUBLIC_KEY` when running `npx tauri build` (or override via `VELA_UPDATE_PUBLIC_KEY` at runtime for local simulation tests). To rotate or generate a fresh keypair offline (Node.js 18+ `node:crypto`):
    ```bash
    node -e "const c=require('crypto');const {publicKey,privateKey}=c.generateKeyPairSync('ed25519');console.log('PUBLIC_HEX=',publicKey.export({format:'der',type:'spki'}).subarray(-32).toString('hex'));console.log(privateKey.export({format:'pem',type:'pkcs8'}));"
    ```
@@ -128,9 +133,9 @@ Vela's in-app updater verifies every `update-manifest.json` using an **Ed25519**
    pubDate="<pubDate-or-empty>"
    notes="<JSON-escaped notes>"
    ```
-   Example signing snippet (Node.js 18+, keeping `vela-update-private.pem` outside git):
+   Example signing snippet (Node.js 18+, keeping `vela-update-ed25519.key` outside git):
    ```bash
-   node -e "const fs=require('fs'),c=require('crypto');const m=JSON.parse(fs.readFileSync('update-manifest.json','utf8'));const payload=['vela-update-manifest-v1','version='+JSON.stringify(m.version.trim()),'url='+JSON.stringify(m.url.trim()),'sha256='+JSON.stringify(m.sha256.trim().toLowerCase()),'pubDate='+JSON.stringify((m.pubDate||'').trim()),'notes='+JSON.stringify(m.notes||'')].join('\n');m.signature=c.sign(null,Buffer.from(payload,'utf8'),fs.readFileSync('vela-update-private.pem','utf8')).toString('hex');fs.writeFileSync('update-manifest.json',JSON.stringify(m,null,2)+'\n');"
+   node -e "const fs=require('fs'),c=require('crypto');const m=JSON.parse(fs.readFileSync('update-manifest.json','utf8'));const payload=['vela-update-manifest-v1','version='+JSON.stringify(m.version.trim()),'url='+JSON.stringify(m.url.trim()),'sha256='+JSON.stringify(m.sha256.trim().toLowerCase()),'pubDate='+JSON.stringify((m.pubDate||'').trim()),'notes='+JSON.stringify(m.notes||'')].join('\n');m.signature=c.sign(null,Buffer.from(payload,'utf8'),fs.readFileSync('/path/to/vela-update-ed25519.key','utf8')).toString('hex');fs.writeFileSync('update-manifest.json',JSON.stringify(m,null,2)+'\n');"
    ```
    Upload both the signed `update-manifest.json` and the release `vela.exe` (or `.zip`) to the GitHub Release. Any missing, malformed, or tampered manifest is rejected before download.
 

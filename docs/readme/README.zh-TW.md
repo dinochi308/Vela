@@ -102,8 +102,13 @@ npx tauri build
 
 Vela 的程式內自動更新會在信任更新資訊或下載檔案前，強制以 **Ed25519** 驗證 `update-manifest.json` 的簽章：
 
-1. **金鑰管理（私鑰絕對不可提交至 Git）：**
-   於本機離線產生 Ed25519 金鑰組（使用 Node.js 18+ 內建 `node:crypto`），私鑰僅存放於本機保險庫或 CI Secret；建置正式版時透過 `VELA_UPDATE_PUBLIC_KEY` 環境變數將 64 字元 hex 公鑰編譯內嵌於執行檔（本機模擬測試亦可設定 `VELA_UPDATE_PUBLIC_KEY` 覆寫）：
+- **正式版 Ed25519 公鑰（`VELA_UPDATE_PUBLIC_KEY`）：**
+  ```text
+  02b5fb16dd2ab1e343b15b3329ef07cf1f7af1348fe0dc7579015cdc5b835753
+  ```
+
+1. **金鑰管理與建置期注入（私鑰絕對不可提交至 Git）：**
+   對應的 Ed25519 私鑰（`vela-update-ed25519.key`，PKCS#8 PEM 格式）僅存放於 repo 之外的本機保險庫或 CI Secret；執行 `npx tauri build` 建置正式版時透過 `VELA_UPDATE_PUBLIC_KEY` 環境變數將 64 字元 hex 公鑰編譯內嵌於執行檔（本機模擬測試亦可設定 `VELA_UPDATE_PUBLIC_KEY` 覆寫）。若需離線產生新金鑰組（Node.js 18+ `node:crypto`）：
    ```bash
    node -e "const c=require('crypto');const {publicKey,privateKey}=c.generateKeyPairSync('ed25519');console.log('PUBLIC_HEX=',publicKey.export({format:'der',type:'spki'}).subarray(-32).toString('hex'));console.log(privateKey.export({format:'pem',type:'pkcs8'}));"
    ```
@@ -128,9 +133,9 @@ Vela 的程式內自動更新會在信任更新資訊或下載檔案前，強制
    pubDate="<pubDate 或空字串>"
    notes="<JSON 跳脫後的 notes>"
    ```
-   簽署範例（Node.js 18+，`vela-update-private.pem` 務必保存在 repo 之外）：
+   簽署範例（Node.js 18+，`vela-update-ed25519.key` 務必保存在 repo 之外）：
    ```bash
-   node -e "const fs=require('fs'),c=require('crypto');const m=JSON.parse(fs.readFileSync('update-manifest.json','utf8'));const payload=['vela-update-manifest-v1','version='+JSON.stringify(m.version.trim()),'url='+JSON.stringify(m.url.trim()),'sha256='+JSON.stringify(m.sha256.trim().toLowerCase()),'pubDate='+JSON.stringify((m.pubDate||'').trim()),'notes='+JSON.stringify(m.notes||'')].join('\n');m.signature=c.sign(null,Buffer.from(payload,'utf8'),fs.readFileSync('vela-update-private.pem','utf8')).toString('hex');fs.writeFileSync('update-manifest.json',JSON.stringify(m,null,2)+'\n');"
+   node -e "const fs=require('fs'),c=require('crypto');const m=JSON.parse(fs.readFileSync('update-manifest.json','utf8'));const payload=['vela-update-manifest-v1','version='+JSON.stringify(m.version.trim()),'url='+JSON.stringify(m.url.trim()),'sha256='+JSON.stringify(m.sha256.trim().toLowerCase()),'pubDate='+JSON.stringify((m.pubDate||'').trim()),'notes='+JSON.stringify(m.notes||'')].join('\n');m.signature=c.sign(null,Buffer.from(payload,'utf8'),fs.readFileSync('/path/to/vela-update-ed25519.key','utf8')).toString('hex');fs.writeFileSync('update-manifest.json',JSON.stringify(m,null,2)+'\n');"
    ```
    發版時將已簽章的 `update-manifest.json` 與對應 `vela.exe`（或 `.zip`）一併上傳至 GitHub Releases；若缺少簽章、格式錯誤或內容遭竄改，Vela 將直接拒絕更新並顯示雙語錯誤訊息。
 
