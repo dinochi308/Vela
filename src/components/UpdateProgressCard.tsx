@@ -12,6 +12,7 @@ export interface UpdateProgressCardProps {
   readonly stylePreset: StylePreset;
   readonly t: Translations;
   readonly onRetry?: () => void;
+  readonly onCancel?: () => void;
   readonly onClose?: () => void;
   /** True when rendered inside the dedicated frameless Tauri child window. */
   readonly standaloneWindow?: boolean;
@@ -49,6 +50,8 @@ export function resolveUpdateStageLabel(state: UpdateProgressState, t: Translati
           return t.updateErrorTimeout;
         case 'invalid-manifest':
           return t.updateErrorInvalidManifest;
+        case 'signature-invalid':
+          return t.updateErrorSignature;
         case 'checksum-mismatch':
           return t.updateErrorChecksum;
         case 'save-failed':
@@ -70,6 +73,7 @@ export function UpdateProgressCard({
   stylePreset,
   t,
   onRetry,
+  onCancel,
   onClose,
   standaloneWindow = false,
 }: UpdateProgressCardProps) {
@@ -95,7 +99,9 @@ export function UpdateProgressCard({
   const pct = clampProgress(state.progress);
   const isError = state.stage === 'error' || state.stage === 'offline';
   const isDone = state.stage === 'completed' || state.stage === 'restarting';
-  const closable = canCloseProgressWindow(state.stage) && Boolean(onClose);
+  const isDownloading = state.stage === 'downloading';
+  const headerCloseAction = isDownloading && onCancel ? onCancel : onClose;
+  const closable = canCloseProgressWindow(state.stage) && Boolean(headerCloseAction);
   const statusText = resolveUpdateStageLabel(state, t);
 
   return (
@@ -132,12 +138,12 @@ export function UpdateProgressCard({
         >
           v{state.currentVersion} → v{state.targetVersion}
         </span>
-        {closable && (
+        {closable && headerCloseAction && (
           <button
             type="button"
-            onClick={onClose}
-            aria-label={t.updateDismiss}
-            title={t.updateDismiss}
+            onClick={headerCloseAction}
+            aria-label={isDownloading ? t.updateCancel : t.updateDismiss}
+            title={isDownloading ? t.updateCancel : t.updateDismiss}
             className="p-1 text-on-surface-muted hover:text-on-surface hover:bg-surface-variant rounded-[3px] flex-shrink-0"
           >
             <X className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -185,6 +191,19 @@ export function UpdateProgressCard({
             />
           </div>
         </div>
+
+        {/* Footer cancel button while downloading */}
+        {isDownloading && onCancel && (
+          <div className="flex items-center justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={onCancel}
+              className={`h-7 px-2.5 whitespace-nowrap bg-surface-dim border border-outline-variant text-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-variant transition-colors ${radiusCls}`}
+            >
+              {t.updateCancel}
+            </button>
+          </div>
+        )}
 
         {/* Footer actions on error */}
         {isError && (

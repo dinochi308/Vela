@@ -613,6 +613,7 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
         onResetSamples={resetSamples}
         onOpenReplace={() => setReplaceOpen(true)}
         updateCheckStatus={updateChecker.status}
+        updateCheckErrorCode={updateChecker.checkErrorCode}
         availableUpdateVersion={updateChecker.update?.version ?? null}
         onCheckUpdate={() => updateChecker.check('manual')}
         onStartUpdate={updateChecker.startUpdate}
@@ -900,6 +901,7 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
           stylePreset={stylePreset}
           t={t}
           onRetry={updateChecker.startUpdate}
+          onCancel={updateChecker.cancelUpdate}
           onClose={updateChecker.dismiss}
         />
       )}

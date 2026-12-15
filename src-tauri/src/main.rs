@@ -8,9 +8,12 @@
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, Position, State, WebviewUrl, WebviewWindowBuilder};
+use tauri::{
+    AppHandle, Emitter, Manager, PhysicalPosition, Position, State, WebviewUrl,
+    WebviewWindowBuilder, WindowEvent,
+};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use vela_lib::core::{
@@ -20,9 +23,10 @@ use vela_lib::core::{
 };
 use vela_lib::recent::{RecentFileService, DEFAULT_MAX_ENTRIES};
 use vela_lib::updater::{
-    check_for_update, cleanup_stale_backup, clear_recovery_drafts, download_and_stage_update,
-    ensure_path_within_dir, load_recovery_drafts, save_recovery_drafts, spawn_apply_and_relaunch,
-    RecoveryDraft, UpdateManifest, UpdateProgressState, UPDATES_SUBDIR,
+    check_for_update, cleanup_stale_backup, clear_recovery_drafts, compute_file_sha256,
+    download_and_stage_update_with_options, ensure_path_within_dir, load_recovery_drafts,
+    save_recovery_drafts, spawn_apply_and_relaunch, verify_staged_exe_before_apply, RecoveryDraft,
+    UpdateManifest, UpdateProgressState, UPDATES_SUBDIR,
 };
 
 const RECENT_STORAGE_FILE: &str = "recent-files.json";
@@ -30,6 +34,12 @@ const UPDATE_PROGRESS_WINDOW_LABEL: &str = "update-progress";
 const UPDATE_WINDOW_LOGICAL_W: f64 = 360.0;
 const UPDATE_WINDOW_LOGICAL_H: f64 = 200.0;
 const UPDATE_WINDOW_MARGIN_LOGICAL: f64 = 16.0;
+
+#[derive(Debug, Clone)]
+pub struct StagedUpdateRecord {
+    pub path: PathBuf,
+    pub sha256: String,
+}
 
 pub struct AppState {
     pub whitelist: Mutex<SessionWhitelist>,
@@ -40,6 +50,8 @@ pub struct AppState {
     pub renderer_ready: AtomicBool,
     pub updates_dir: PathBuf,
     pub update_progress: Mutex<Option<UpdateProgressState>>,
+    pub staged_update: Mutex<Option<StagedUpdateRecord>>,
+    pub download_cancel: Mutex<Option<Arc<AtomicBool>>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -523,7 +535,12 @@ fn broadcast_update_progress(app: &AppHandle, state: &AppState, progress: Update
 }
 
 fn position_window_bottom_right(app: &AppHandle, win: &tauri::WebviewWindow) {
-    if let Ok(Some(monitor)) = app.primary_monitor() {
+    let monitor = app
+        .get_webview_window("main")
+        .and_then(|main_win| main_win.current_monitor().ok().flatten())
+        .or_else(|| app.primary_monitor().ok().flatten());
+
+    if let Some(monitor) = monitor {
         let scale = monitor.scale_factor();
         let work = monitor.work_area();
         let phys_w = (UPDATE_WINDOW_LOGICAL_W * scale).round() as i32;
@@ -532,6 +549,20 @@ fn position_window_bottom_right(app: &AppHandle, win: &tauri::WebviewWindow) {
         let x = work.position.x + (work.size.width as i32) - phys_w - margin;
         let y = work.position.y + (work.size.height as i32) - phys_h - margin;
         let _ = win.set_position(Position::Physical(PhysicalPosition::new(x, y)));
+    }
+}
+
+fn trigger_download_cancel(state: &AppState) -> bool {
+    if let Some(flag) = state
+        .download_cancel
+        .lock()
+        .expect("download_cancel poisoned")
+        .as_ref()
+    {
+        flag.store(true, Ordering::SeqCst);
+        true
+    } else {
+        false
     }
 }
 
@@ -578,12 +609,40 @@ fn open_update_progress_window(
     .map_err(|e| format!("failed to create update progress window: {}", e))?;
 
     position_window_bottom_right(&app, &win);
+    let app_for_close = app.clone();
+    win.on_window_event(move |event| {
+        if let WindowEvent::CloseRequested { .. } = event {
+            let st = app_for_close.state::<AppState>();
+            if trigger_download_cancel(&st) {
+                let _ = app_for_close.emit("vela:update-cancel-requested", ());
+            }
+        }
+    });
     let _ = win.show();
     Ok(())
 }
 
 #[tauri::command]
-fn close_update_progress_window(app: AppHandle) {
+fn close_update_progress_window(app: AppHandle, state: State<AppState>) {
+    if trigger_download_cancel(&state) {
+        let _ = app.emit("vela:update-cancel-requested", ());
+    }
+    if let Some(win) = app.get_webview_window(UPDATE_PROGRESS_WINDOW_LABEL) {
+        let _ = win.close();
+    }
+}
+
+#[tauri::command]
+fn cancel_app_update(app: AppHandle, state: State<AppState>) {
+    trigger_download_cancel(&state);
+    *state
+        .staged_update
+        .lock()
+        .expect("staged_update poisoned") = None;
+    *state
+        .update_progress
+        .lock()
+        .expect("update_progress poisoned") = None;
     if let Some(win) = app.get_webview_window(UPDATE_PROGRESS_WINDOW_LABEL) {
         let _ = win.close();
     }
@@ -607,7 +666,8 @@ fn set_update_progress_state(
     broadcast_update_progress(&app, &state, progress_state);
 }
 
-/// Download the update artifact, stream progress events to both windows, and verify SHA-256.
+/// Download the update artifact, stream progress events to both windows, and verify
+/// Ed25519 manifest signature + SHA-256 checksum. Supports in-flight cancellation.
 #[tauri::command]
 async fn download_and_verify_update(
     app: AppHandle,
@@ -619,14 +679,26 @@ async fn download_and_verify_update(
     let target_version = manifest.version.clone();
     let updates_dir = state.updates_dir.clone();
 
+    let cancel_flag = Arc::new(AtomicBool::new(false));
+    *state
+        .download_cancel
+        .lock()
+        .expect("download_cancel poisoned") = Some(Arc::clone(&cancel_flag));
+    *state
+        .staged_update
+        .lock()
+        .expect("staged_update poisoned") = None;
+
     let mut last_emit = Instant::now() - Duration::from_secs(1);
     let mut last_pct: u8 = 255;
 
-    let staged = download_and_stage_update(
+    let download_res = download_and_stage_update_with_options(
         &manifest,
         &current_version,
         endpoint_override.as_deref(),
+        None,
         &updates_dir,
+        Some(&cancel_flag),
         |downloaded, total| {
             let pct: u8 = match total {
                 Some(t) if t > 0 => ((downloaded.saturating_mul(85)) / t).min(85) as u8,
@@ -653,7 +725,23 @@ async fn download_and_verify_update(
             }
         },
     )
-    .await?;
+    .await;
+
+    *state
+        .download_cancel
+        .lock()
+        .expect("download_cancel poisoned") = None;
+
+    let staged = download_res?;
+    let canon_staged = ensure_path_within_dir(&updates_dir, &staged)?;
+    let staged_sha256 = compute_file_sha256(&canon_staged)?;
+    *state
+        .staged_update
+        .lock()
+        .expect("staged_update poisoned") = Some(StagedUpdateRecord {
+        path: canon_staged.clone(),
+        sha256: staged_sha256,
+    });
 
     broadcast_update_progress(
         &app,
@@ -675,23 +763,42 @@ async fn download_and_verify_update(
 
 /// Apply a verified staged executable in-place (no installer wizard) and restart Vela.
 /// Must only be called AFTER frontend auto-save has succeeded.
+/// Re-verifies staged exe SHA-256 immediately before apply and detects helper startup
+/// failure before exiting so the main app never exits(0) on a failed apply script.
 #[tauri::command]
-fn apply_staged_update(
+async fn apply_staged_update(
     app: AppHandle,
-    state: State<AppState>,
+    state: State<'_, AppState>,
     staged_exe_path: String,
 ) -> Result<(), String> {
-    let validated_staged = ensure_path_within_dir(&state.updates_dir, Path::new(&staged_exe_path))?;
+    let record = state
+        .staged_update
+        .lock()
+        .expect("staged_update poisoned")
+        .clone()
+        .ok_or_else(|| "apply rejected: no verified staged update is available".to_string())?;
+
+    let requested_canon = ensure_path_within_dir(&state.updates_dir, Path::new(&staged_exe_path))?;
+    if requested_canon != record.path {
+        return Err("apply rejected: staged path does not match verified update".to_string());
+    }
+
+    let validated_staged =
+        verify_staged_exe_before_apply(&state.updates_dir, &requested_canon, &record.sha256)?;
     let current_exe =
         std::env::current_exe().map_err(|e| format!("failed to locate current exe: {}", e))?;
+    let updates_dir = state.updates_dir.clone();
 
-    spawn_apply_and_relaunch(&state.updates_dir, &current_exe, &validated_staged, true)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        spawn_apply_and_relaunch(&updates_dir, &current_exe, &validated_staged, true)
+    })
+    .await
+    .map_err(|e| format!("apply helper task failed: {}", e))??;
 
-    // Give the IPC response a brief moment to flush before exiting cleanly so
-    // the detached helper script can replace the binary and relaunch Vela.
+    // Only exit once the apply helper is confirmed running cleanly.
     let app_handle = app.clone();
     std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_millis(250));
+        std::thread::sleep(Duration::from_millis(200));
         app_handle.exit(0);
     });
     Ok(())
@@ -728,7 +835,6 @@ fn main() {
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let data_dir = app
                 .path()
@@ -749,6 +855,8 @@ fn main() {
                 renderer_ready: AtomicBool::new(false),
                 updates_dir: data_dir.join(UPDATES_SUBDIR),
                 update_progress: Mutex::new(None),
+                staged_update: Mutex::new(None),
+                download_cancel: Mutex::new(None),
             });
             // Files passed to the first launch (double-click / CLI).
             forward_files(
@@ -772,6 +880,7 @@ fn main() {
             check_app_update,
             open_update_progress_window,
             close_update_progress_window,
+            cancel_app_update,
             get_update_progress_state,
             set_update_progress_state,
             download_and_verify_update,

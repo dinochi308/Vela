@@ -20,6 +20,7 @@ export type UpdateErrorCode =
   | 'offline'
   | 'timeout'
   | 'invalid-manifest'
+  | 'signature-invalid'
   | 'download-failed'
   | 'checksum-mismatch'
   | 'save-failed'
@@ -32,6 +33,7 @@ export interface UpdateInfo {
   readonly url?: string;
   readonly sha256?: string;
   readonly pubDate?: string;
+  readonly signature?: string;
 }
 
 export interface UpdateProgressState {
@@ -53,6 +55,7 @@ export interface UpdaterUpdateLike {
   readonly url?: unknown;
   readonly sha256?: unknown;
   readonly pubDate?: unknown;
+  readonly signature?: unknown;
 }
 
 /**
@@ -84,6 +87,9 @@ export function classifyUpdateError(
 ): UpdateErrorCode {
   if (!online) return 'offline';
   const message = err instanceof Error ? err.message : String(err);
+  if (/signature|ed25519|untrusted|public\s+key/i.test(message)) {
+    return 'signature-invalid';
+  }
   if (/sha-?256|checksum|hash\s*mismatch|integrity/i.test(message)) {
     return 'checksum-mismatch';
   }
@@ -129,6 +135,9 @@ export function pickUpdateInfo(update: UpdaterUpdateLike | null | undefined): Up
       : {}),
     ...(typeof update.pubDate === 'string' && update.pubDate.length > 0
       ? { pubDate: update.pubDate }
+      : {}),
+    ...(typeof update.signature === 'string' && update.signature.length > 0
+      ? { signature: update.signature }
       : {}),
   };
   return info;

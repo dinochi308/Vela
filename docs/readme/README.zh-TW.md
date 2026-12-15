@@ -98,6 +98,42 @@ npx tauri build
 - 安裝程式**未經程式碼簽署**。首次啟動時，Windows SmartScreen 可能顯示警告——點選**其他資訊 → 仍要執行**即可繼續。
 - 目前僅支援 Windows x64（尚無 macOS / Linux 版本）。
 
+## 自動更新清單簽章（Release 發布流程）
+
+Vela 的程式內自動更新會在信任更新資訊或下載檔案前，強制以 **Ed25519** 驗證 `update-manifest.json` 的簽章：
+
+1. **金鑰管理（私鑰絕對不可提交至 Git）：**
+   於本機離線產生 Ed25519 金鑰組（使用 Node.js 18+ 內建 `node:crypto`），私鑰僅存放於本機保險庫或 CI Secret；建置正式版時透過 `VELA_UPDATE_PUBLIC_KEY` 環境變數將 64 字元 hex 公鑰編譯內嵌於執行檔（本機模擬測試亦可設定 `VELA_UPDATE_PUBLIC_KEY` 覆寫）：
+   ```bash
+   node -e "const c=require('crypto');const {publicKey,privateKey}=c.generateKeyPairSync('ed25519');console.log('PUBLIC_HEX=',publicKey.export({format:'der',type:'spki'}).subarray(-32).toString('hex'));console.log(privateKey.export({format:'pem',type:'pkcs8'}));"
+   ```
+2. **Manifest 格式（`update-manifest.json`）：**
+   ```json
+   {
+     "version": "2.3.0",
+     "notes": "更新說明...",
+     "url": "https://github.com/dinochi308/Vela/releases/download/v2.3.0/vela.exe",
+     "sha256": "<64 字元小寫 SHA-256>",
+     "pubDate": "2026-12-15T12:00:00Z",
+     "signature": "<128 字元 hex Ed25519 簽章>"
+   }
+   ```
+3. **Canonical 簽章內容與簽署指令：**
+   簽章涵蓋 `version`、`url`、`sha256`、`pubDate` 與 `notes`（任一欄位遭竄改即驗簽失敗）：
+   ```text
+   vela-update-manifest-v1
+   version="<version>"
+   url="<url>"
+   sha256="<lowercase-sha256>"
+   pubDate="<pubDate 或空字串>"
+   notes="<JSON 跳脫後的 notes>"
+   ```
+   簽署範例（Node.js 18+，`vela-update-private.pem` 務必保存在 repo 之外）：
+   ```bash
+   node -e "const fs=require('fs'),c=require('crypto');const m=JSON.parse(fs.readFileSync('update-manifest.json','utf8'));const payload=['vela-update-manifest-v1','version='+JSON.stringify(m.version.trim()),'url='+JSON.stringify(m.url.trim()),'sha256='+JSON.stringify(m.sha256.trim().toLowerCase()),'pubDate='+JSON.stringify((m.pubDate||'').trim()),'notes='+JSON.stringify(m.notes||'')].join('\n');m.signature=c.sign(null,Buffer.from(payload,'utf8'),fs.readFileSync('vela-update-private.pem','utf8')).toString('hex');fs.writeFileSync('update-manifest.json',JSON.stringify(m,null,2)+'\n');"
+   ```
+   發版時將已簽章的 `update-manifest.json` 與對應 `vela.exe`（或 `.zip`）一併上傳至 GitHub Releases；若缺少簽章、格式錯誤或內容遭竄改，Vela 將直接拒絕更新並顯示雙語錯誤訊息。
+
 ## 鍵盤快速鍵
 
 | 快速鍵 | 功能 |

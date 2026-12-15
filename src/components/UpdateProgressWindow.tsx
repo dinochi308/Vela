@@ -46,7 +46,16 @@ export function UpdateProgressWindow() {
     };
   }, []);
 
+  const handleCancel = () => {
+    void invoke('cancel_app_update').catch(() => {});
+    void emit('vela:update-cancel-requested', {}).catch(() => {});
+  };
+
   const handleClose = () => {
+    if (progressState.stage === 'downloading') {
+      handleCancel();
+      return;
+    }
     void invoke('close_update_progress_window').catch(() => {});
   };
 
@@ -61,6 +70,7 @@ export function UpdateProgressWindow() {
         stylePreset={stylePreset}
         t={t}
         onRetry={handleRetry}
+        onCancel={handleCancel}
         onClose={handleClose}
         standaloneWindow
       />

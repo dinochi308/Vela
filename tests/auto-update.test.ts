@@ -61,8 +61,10 @@ test('updateCheck: progress clamping, download percentage mapping, and stage gua
   assert.equal(canCloseProgressWindow('completed'), true);
 });
 
-test('updateCheck: error classification covers offline, timeout, manifest, checksum, save, and apply', () => {
+test('updateCheck: error classification covers offline, timeout, manifest, signature, checksum, save, and apply', () => {
   assert.equal(classifyUpdateError(new Error('anything'), false), 'offline');
+  assert.equal(classifyUpdateError(new Error('manifest signature verification failed'), true), 'signature-invalid');
+  assert.equal(classifyUpdateError(new Error('manifest signature error: signature is missing'), true), 'signature-invalid');
   assert.equal(classifyUpdateError(new Error('SHA-256 checksum mismatch'), true), 'checksum-mismatch');
   assert.equal(classifyUpdateError(new Error('request timed out'), true), 'timeout');
   assert.equal(classifyUpdateError(new Error('ECONNREFUSED'), true), 'offline');
@@ -90,13 +92,14 @@ test('updateCheck: endpoint validation enforces https remotely and loopback-only
   assert.equal(formatBytes(3.5 * 1024 * 1024), '3.5 MB');
 });
 
-test('updateCheck: pickUpdateInfo preserves url, sha256, notes, and pubDate', () => {
+test('updateCheck: pickUpdateInfo preserves url, sha256, notes, pubDate, and signature', () => {
   const info = pickUpdateInfo({
     version: '2.2.0',
     notes: 'New updater',
     url: 'https://example.com/vela.exe',
     sha256: 'a'.repeat(64),
     pubDate: '2026-12-15T00:00:00Z',
+    signature: 'f'.repeat(128),
   });
   assert.deepEqual(info, {
     version: '2.2.0',
@@ -104,6 +107,7 @@ test('updateCheck: pickUpdateInfo preserves url, sha256, notes, and pubDate', ()
     url: 'https://example.com/vela.exe',
     sha256: 'a'.repeat(64),
     pubDate: '2026-12-15T00:00:00Z',
+    signature: 'f'.repeat(128),
   });
 });
 
@@ -307,6 +311,8 @@ test('i18n: both zh-TW and en provide all auto-update progress and error strings
     assert.ok(t.updateErrorOffline.length > 0);
     assert.ok(t.updateErrorTimeout.length > 0);
     assert.ok(t.updateErrorInvalidManifest.length > 0);
+    assert.ok(t.updateErrorSignature.length > 0);
+    assert.ok(t.updateCancel.length > 0);
     assert.ok(t.updateErrorDownload.length > 0);
     assert.ok(t.updateErrorChecksum.length > 0);
     assert.ok(t.updateErrorSave('disk full').includes('disk full'));

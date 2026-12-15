@@ -7,6 +7,7 @@ import {
   isValidUpdateEndpoint,
   pickUpdateInfo,
   type UpdateCheckStatus,
+  type UpdateErrorCode,
   type UpdateInfo,
   type UpdateProgressState,
   type UpdaterUpdateLike,
@@ -22,6 +23,7 @@ export interface UseUpdateCheckerOptions {
 
 export interface UseUpdateCheckerResult {
   readonly status: UpdateCheckStatus;
+  readonly checkErrorCode: UpdateErrorCode | null;
   readonly update: UpdateInfo | null;
   readonly progressState: UpdateProgressState | null;
   /** True when the fallback in-app progress card should be shown in the main window. */
@@ -30,6 +32,8 @@ export interface UseUpdateCheckerResult {
   readonly check: (mode: 'startup' | 'manual') => void;
   /** Starts downloading, verifying, auto-saving, applying, and restarting. */
   readonly startUpdate: () => void;
+  /** Cancels an active download, cleans up staging files, and restores a clean state. */
+  readonly cancelUpdate: () => void;
   /** Hides the toast or closes the progress panel without breaking current session. */
   readonly dismiss: () => void;
 }
@@ -58,6 +62,7 @@ export function useUpdateChecker(
   options: UseUpdateCheckerOptions = {}
 ): UseUpdateCheckerResult {
   const [status, setStatus] = useState<UpdateCheckStatus>('idle');
+  const [checkErrorCode, setCheckErrorCode] = useState<UpdateErrorCode | null>(null);
   const [update, setUpdate] = useState<UpdateInfo | null>(null);
   const [progressState, setProgressState] = useState<UpdateProgressState | null>(null);
   const [usingChildWindow, setUsingChildWindow] = useState<boolean>(false);
@@ -66,6 +71,7 @@ export function useUpdateChecker(
   const checkSeqRef = useRef(0);
   const updateRef = useRef<UpdateInfo | null>(null);
   const statusRef = useRef<UpdateCheckStatus>('idle');
+  const canceledRef = useRef(false);
   const autoSaveRef = useRef(options.onAutoSaveBeforeRestart);
 
   useEffect(() => {
@@ -104,6 +110,7 @@ export function useUpdateChecker(
     }
 
     const seq = ++checkSeqRef.current;
+    setCheckErrorCode(null);
     setStatus('checking');
 
     void (async () => {
@@ -128,15 +135,19 @@ export function useUpdateChecker(
         const info = pickUpdateInfo(found);
         if (info) {
           setUpdate(info);
+          setCheckErrorCode(null);
           setStatus('available');
         } else {
           setUpdate(null);
+          setCheckErrorCode(null);
           setStatus('no-update');
         }
       } catch (err) {
         if (seq !== checkSeqRef.current) return;
         setUpdate(null);
-        setStatus(classifyCheckFailure(err, navigator.onLine !== false));
+        const online = navigator.onLine !== false;
+        setCheckErrorCode(classifyUpdateError(err, online));
+        setStatus(classifyCheckFailure(err, online));
       }
     })();
   }, []);
@@ -147,6 +158,7 @@ export function useUpdateChecker(
 
     const currentVersion = __APP_VERSION__;
     const targetVersion = target.version;
+    canceledRef.current = false;
 
     void (async () => {
       const initial: UpdateProgressState = {
@@ -192,7 +204,7 @@ export function useUpdateChecker(
           }
         });
 
-        // Step 1 & 2: Download + SHA-256 verify (and extract if .zip) on Rust side
+        // Step 1 & 2: Download + Ed25519 signature & SHA-256 verify (and extract if .zip) on Rust side
         const stagedPath = await invoke<string>('download_and_verify_update', {
           manifest: {
             version: target.version,
@@ -200,9 +212,14 @@ export function useUpdateChecker(
             url: target.url ?? '',
             sha256: target.sha256 ?? '',
             pubDate: target.pubDate ?? null,
+            signature: target.signature ?? null,
           },
           endpointOverride: readCustomEndpointOverride() ?? null,
         });
+
+        if (canceledRef.current) {
+          return;
+        }
 
         // Step 3: Auto-save all open files and snapshot untitled tabs BEFORE restart
         await syncProgressState({
@@ -248,6 +265,14 @@ export function useUpdateChecker(
         await invoke('apply_staged_update', { stagedExePath: stagedPath });
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
+        if (canceledRef.current || /cancel/i.test(message)) {
+          canceledRef.current = false;
+          setProgressState(null);
+          setUsingChildWindow(false);
+          setStatus(updateRef.current ? 'available' : 'idle');
+          void invoke('close_update_progress_window').catch(() => {});
+          return;
+        }
         const errorCode = classifyUpdateError(
           err,
           navigator.onLine !== false,
@@ -269,32 +294,58 @@ export function useUpdateChecker(
     })();
   }, [progressState?.progress, syncProgressState]);
 
-  // Listen for Retry button clicks from the bottom-right child progress window
+  const cancelUpdate = useCallback(() => {
+    if (statusRef.current !== 'downloading') return;
+    canceledRef.current = true;
+    setProgressState(null);
+    setUsingChildWindow(false);
+    setStatus(updateRef.current ? 'available' : 'idle');
+    if (isTauriRuntime()) {
+      void import('@tauri-apps/api/core').then(({ invoke }) =>
+        invoke('cancel_app_update').catch(() => {})
+      );
+    }
+  }, []);
+
+  // Listen for Retry and Cancel actions from the bottom-right child progress window
   useEffect(() => {
     if (!isTauriRuntime()) return;
     let active = true;
-    let unlistenFn: (() => void) | null = null;
+    let unlistenRetry: (() => void) | null = null;
+    let unlistenCancel: (() => void) | null = null;
 
     void import('@tauri-apps/api/event').then(async ({ listen }) => {
-      const fn = await listen('vela:update-retry-requested', () => {
+      const fnRetry = await listen('vela:update-retry-requested', () => {
         if (active) {
           startUpdate();
         }
       });
+      const fnCancel = await listen('vela:update-cancel-requested', () => {
+        if (active) {
+          cancelUpdate();
+        }
+      });
       if (active) {
-        unlistenFn = fn;
+        unlistenRetry = fnRetry;
+        unlistenCancel = fnCancel;
       } else {
-        fn();
+        fnRetry();
+        fnCancel();
       }
     });
 
     return () => {
       active = false;
-      unlistenFn?.();
+      unlistenRetry?.();
+      unlistenCancel?.();
     };
-  }, [startUpdate]);
+  }, [startUpdate, cancelUpdate]);
 
   const dismiss = useCallback(() => {
+    if (statusRef.current === 'downloading') {
+      cancelUpdate();
+      return;
+    }
     if (isUpdateInProgress(statusRef.current)) return;
     setProgressState(null);
     setStatus((prev) => (prev === 'available' || prev === 'error' || prev === 'offline' ? 'idle' : prev));
@@ -303,17 +354,19 @@ export function useUpdateChecker(
         invoke('close_update_progress_window').catch(() => {})
       );
     }
-  }, []);
+  }, [cancelUpdate]);
 
   const showInlineProgress = Boolean(progressState && !usingChildWindow);
 
   return {
     status,
+    checkErrorCode,
     update,
     progressState,
     showInlineProgress,
     check,
     startUpdate,
+    cancelUpdate,
     dismiss,
   };
 }

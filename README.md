@@ -98,6 +98,42 @@ Grab `Vela_2.2.0_x64-setup.exe` from the [**v2.2.0 GitHub Release**](https://git
 - The installer is **not code-signed**. On first launch, Windows SmartScreen may show a warning — click **More info → Run anyway** to proceed.
 - Windows x64 only at this time (no macOS / Linux builds).
 
+## Signed Auto-Update Manifest (Release Process)
+
+Vela's in-app updater verifies every `update-manifest.json` using an **Ed25519** signature before trusting the update metadata or downloading any binary:
+
+1. **Key management (never commit the private key):**
+   Generate an Ed25519 keypair offline (using Node.js 18+ `node:crypto`) and store the private key outside the repository (e.g., local encrypted vault or CI secret). Embed the 64-character hex public key at build time via `VELA_UPDATE_PUBLIC_KEY` (or override via the `VELA_UPDATE_PUBLIC_KEY` environment variable for local simulation tests):
+   ```bash
+   node -e "const c=require('crypto');const {publicKey,privateKey}=c.generateKeyPairSync('ed25519');console.log('PUBLIC_HEX=',publicKey.export({format:'der',type:'spki'}).subarray(-32).toString('hex'));console.log(privateKey.export({format:'pem',type:'pkcs8'}));"
+   ```
+2. **Manifest format (`update-manifest.json`):**
+   ```json
+   {
+     "version": "2.3.0",
+     "notes": "Release notes...",
+     "url": "https://github.com/dinochi308/Vela/releases/download/v2.3.0/vela.exe",
+     "sha256": "<64-char lowercase SHA-256 of vela.exe or .zip>",
+     "pubDate": "2026-12-15T12:00:00Z",
+     "signature": "<128-char hex Ed25519 signature>"
+   }
+   ```
+3. **Canonical signing payload & signing command:**
+   The Ed25519 signature signs the UTF-8 canonical string binding `version`, `url`, `sha256`, `pubDate`, and `notes`:
+   ```text
+   vela-update-manifest-v1
+   version="<version>"
+   url="<url>"
+   sha256="<lowercase-sha256>"
+   pubDate="<pubDate-or-empty>"
+   notes="<JSON-escaped notes>"
+   ```
+   Example signing snippet (Node.js 18+, keeping `vela-update-private.pem` outside git):
+   ```bash
+   node -e "const fs=require('fs'),c=require('crypto');const m=JSON.parse(fs.readFileSync('update-manifest.json','utf8'));const payload=['vela-update-manifest-v1','version='+JSON.stringify(m.version.trim()),'url='+JSON.stringify(m.url.trim()),'sha256='+JSON.stringify(m.sha256.trim().toLowerCase()),'pubDate='+JSON.stringify((m.pubDate||'').trim()),'notes='+JSON.stringify(m.notes||'')].join('\n');m.signature=c.sign(null,Buffer.from(payload,'utf8'),fs.readFileSync('vela-update-private.pem','utf8')).toString('hex');fs.writeFileSync('update-manifest.json',JSON.stringify(m,null,2)+'\n');"
+   ```
+   Upload both the signed `update-manifest.json` and the release `vela.exe` (or `.zip`) to the GitHub Release. Any missing, malformed, or tampered manifest is rejected before download.
+
 ## Keyboard Shortcuts
 
 | Shortcut | Action |

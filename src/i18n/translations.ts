@@ -70,6 +70,7 @@ export interface Translations {
   readonly updateFailed: string;
   readonly updateOffline: string;
   readonly updateRetry: string;
+  readonly updateCancel: string;
   readonly updateWindowTitle: string;
   readonly updateStageDownloading: string;
   readonly updateStageVerifying: string;
@@ -80,6 +81,7 @@ export interface Translations {
   readonly updateErrorOffline: string;
   readonly updateErrorTimeout: string;
   readonly updateErrorInvalidManifest: string;
+  readonly updateErrorSignature: string;
   readonly updateErrorDownload: string;
   readonly updateErrorChecksum: string;
   readonly updateErrorSave: (detail?: string) => string;
@@ -240,6 +242,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     updateFailed: '檢查更新失敗，請稍後重試',
     updateOffline: '目前離線，無法檢查更新',
     updateRetry: '重試',
+    updateCancel: '取消',
     updateWindowTitle: 'Vela 軟體更新',
     updateStageDownloading: '正在下載更新…',
     updateStageVerifying: '正在校驗更新檔案…',
@@ -250,6 +253,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     updateErrorOffline: '無法連線至更新伺服器，請檢查網路後重試',
     updateErrorTimeout: '連線逾時，請稍後重試',
     updateErrorInvalidManifest: '更新資訊格式無效，已取消更新',
+    updateErrorSignature: '更新清單簽章驗證失敗，已拒絕更新',
     updateErrorDownload: '下載更新檔案失敗，目前版本仍可繼續使用',
     updateErrorChecksum: '更新檔案校驗失敗（SHA-256 不符），已拒絕套用',
     updateErrorSave: (detail?: string) =>
@@ -412,6 +416,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     updateFailed: 'Update check failed, please retry later',
     updateOffline: 'You appear to be offline; update check unavailable',
     updateRetry: 'Retry',
+    updateCancel: 'Cancel',
     updateWindowTitle: 'Vela Update',
     updateStageDownloading: 'Downloading update…',
     updateStageVerifying: 'Verifying update package…',
@@ -422,6 +427,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     updateErrorOffline: 'Cannot reach update server. Check your connection and retry.',
     updateErrorTimeout: 'Connection timed out. Please try again.',
     updateErrorInvalidManifest: 'Invalid update manifest. Update canceled.',
+    updateErrorSignature: 'Update manifest signature verification failed. Update rejected.',
     updateErrorDownload: 'Failed to download update. You can continue using the current version.',
     updateErrorChecksum: 'Update checksum verification failed (SHA-256 mismatch). Update rejected.',
     updateErrorSave: (detail?: string) =>

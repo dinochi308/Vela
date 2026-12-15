@@ -25,7 +25,7 @@ import {
 import type { ThemeTransitionEvent } from '../hooks/usePreferences';
 import type { Locale, StylePreset, ThemeMode, Translations } from '../i18n/translations';
 import type { ViewMode, WidthMode } from '../types/document';
-import type { UpdateCheckStatus } from '../utils/updateCheck';
+import type { UpdateCheckStatus, UpdateErrorCode } from '../utils/updateCheck';
 import { VelaLogo } from './VelaLogo';
 import { VelaLogoChristmas } from './VelaLogoChristmas';
 import { VELA_GITHUB_URL, openProjectPage } from '../utils/externalUrl';
@@ -55,6 +55,7 @@ export interface TopBarProps {
   readonly onResetSamples: () => void;
   readonly onOpenReplace: () => void;
   readonly updateCheckStatus: UpdateCheckStatus;
+  readonly updateCheckErrorCode?: UpdateErrorCode | null;
   readonly availableUpdateVersion: string | null;
   readonly onCheckUpdate: () => void;
   readonly onStartUpdate: () => void;
@@ -152,6 +153,7 @@ export function TopBar({
   onResetSamples,
   onOpenReplace,
   updateCheckStatus,
+  updateCheckErrorCode,
   availableUpdateVersion,
   onCheckUpdate,
   onStartUpdate,
@@ -741,7 +743,10 @@ export function TopBar({
                   <p className="text-[11px] text-on-surface-muted px-0.5 leading-snug">
                     {updateCheckStatus === 'checking' && t.updateChecking}
                     {updateCheckStatus === 'no-update' && t.updateUpToDate}
-                    {updateCheckStatus === 'error' && t.updateFailed}
+                    {updateCheckStatus === 'error' &&
+                      (updateCheckErrorCode === 'signature-invalid'
+                        ? t.updateErrorSignature
+                        : t.updateFailed)}
                     {updateCheckStatus === 'offline' && t.updateOffline}
                   </p>
                 )}
