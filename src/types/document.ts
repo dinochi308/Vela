@@ -83,6 +83,27 @@ export interface VelaDesktopBridge {
   readonly saveAsFile: (payload: DesktopSaveAsRequest) => Promise<DesktopSaveAsResult>;
   readonly onOpenFile: (cb: (payload: DesktopFilePayload) => void) => () => void;
   readonly onOpenPdf?: (cb: (payload: DesktopPdfDescriptor) => void) => () => void;
+  readonly saveUpdateDrafts?: (
+    drafts: ReadonlyArray<{
+      readonly id: string;
+      readonly name: string;
+      readonly displayName?: string;
+      readonly content: string;
+      readonly lastModified: string;
+      readonly isDirty: boolean;
+    }>
+  ) => Promise<DesktopSaveResult>;
+  readonly loadUpdateDrafts?: () => Promise<
+    Array<{
+      readonly id: string;
+      readonly name: string;
+      readonly displayName?: string;
+      readonly content: string;
+      readonly lastModified: string;
+      readonly isDirty: boolean;
+    }>
+  >;
+  readonly clearUpdateDrafts?: () => Promise<void>;
 }
 
 export interface FilePickerAcceptType {

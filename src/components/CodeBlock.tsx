@@ -70,20 +70,20 @@ export function CodeBlock({ className, children, stylePreset = 'studio', t }: Co
         <button
           type="button"
           onClick={handleCopy}
-          className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-mono text-on-surface-muted hover:text-on-surface hover:bg-surface-variant transition-colors ${btnRadius} ${
+          className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-mono whitespace-nowrap flex-shrink-0 text-on-surface-muted hover:text-on-surface hover:bg-surface-variant transition-colors ${btnRadius} ${
             isTerminal ? 'border border-outline-variant' : ''
           }`}
         >
           {copied ? (
             <>
-              <Check className="w-3.5 h-3.5 text-status-stable" strokeWidth={1.5} />
+              <Check className="w-3.5 h-3.5 flex-shrink-0 text-status-stable" strokeWidth={1.5} />
               <span className="text-status-stable">
                 {isTerminal ? '[COPIED]' : t.copiedCode}
               </span>
             </>
           ) : (
             <>
-              {!isTerminal && <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />}
+              {!isTerminal && <Copy className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={1.5} />}
               <span>{isTerminal ? '[COPY]' : t.copyCode}</span>
             </>
           )}

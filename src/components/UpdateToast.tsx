@@ -1,21 +1,29 @@
 import { X } from 'lucide-react';
 import type { StylePreset, Translations } from '../i18n/translations';
 import type { UpdateInfo } from '../utils/updateCheck';
-import { openExternalVelaPage, VELA_GITHUB_RELEASES_URL } from '../utils/externalUrl';
 
 export interface UpdateToastProps {
+  readonly currentVersion: string;
   readonly update: UpdateInfo;
   readonly stylePreset: StylePreset;
+  readonly onStartUpdate: () => void;
   readonly onDismiss: () => void;
   readonly t: Translations;
 }
 
 /**
- * Bottom-right prompt shown when an update is detected. Prompt-only: the
- * confirm button opens the GitHub Releases page so the user downloads and
- * installs themselves — no download, install or restart happens here.
+ * Bottom-right prompt shown when an update is detected. Never downloads or
+ * installs automatically — the user must explicitly click "Update Now" to
+ * begin the in-app download, auto-save, and restart flow.
  */
-export function UpdateToast({ update, stylePreset, onDismiss, t }: UpdateToastProps) {
+export function UpdateToast({
+  currentVersion,
+  update,
+  stylePreset,
+  onStartUpdate,
+  onDismiss,
+  t,
+}: UpdateToastProps) {
   const isMono = stylePreset === 'mono';
   const isTerminal = stylePreset === 'terminal';
 
@@ -30,7 +38,7 @@ export function UpdateToast({ update, stylePreset, onDismiss, t }: UpdateToastPr
   return (
     <div
       role="status"
-      className={`fixed bottom-10 right-4 z-50 w-80 border bg-surface-container shadow-2xl ${
+      className={`fixed bottom-10 right-4 z-50 w-[340px] max-w-[calc(100vw-1.5rem)] border bg-surface-container shadow-2xl ${
         isTerminal
           ? 'rounded-none border-outline'
           : isMono
@@ -43,12 +51,19 @@ export function UpdateToast({ update, stylePreset, onDismiss, t }: UpdateToastPr
           {t.updateAvailableTitle(update.version)}
         </span>
         <span className="flex-1" />
+        <span
+          className={`text-[10px] font-mono tabular-nums px-1.5 py-0.5 bg-accent-tint text-accent whitespace-nowrap flex-shrink-0 ${
+            isTerminal ? 'rounded-none' : 'rounded-[3px]'
+          }`}
+        >
+          v{currentVersion} → v{update.version}
+        </span>
         <button
           type="button"
           onClick={onDismiss}
           aria-label={t.updateDismiss}
           title={t.updateDismiss}
-          className="p-1 text-on-surface-muted hover:text-on-surface hover:bg-surface-variant rounded-[3px]"
+          className="p-1 text-on-surface-muted hover:text-on-surface hover:bg-surface-variant rounded-[3px] flex-shrink-0"
         >
           <X className="w-3.5 h-3.5" strokeWidth={1.5} />
         </button>
@@ -59,19 +74,19 @@ export function UpdateToast({ update, stylePreset, onDismiss, t }: UpdateToastPr
             {notesSnippet}
           </p>
         )}
-        <p className="text-[10px] text-on-surface-muted leading-snug">{t.updateAvailableBody}</p>
+        <p className="text-[11px] text-on-surface-muted leading-snug">{t.updateAvailableBody}</p>
         <div className="flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={onDismiss}
-            className={`h-7 px-2.5 bg-surface-dim border border-outline-variant text-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-variant transition-colors ${radiusCls}`}
+            className={`h-7 px-2.5 whitespace-nowrap bg-surface-dim border border-outline-variant text-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-variant transition-colors ${radiusCls}`}
           >
             {t.updateDismiss}
           </button>
           <button
             type="button"
-            onClick={() => openExternalVelaPage(VELA_GITHUB_RELEASES_URL)}
-            className={`h-7 px-3 bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-medium transition-colors ${radiusCls}`}
+            onClick={onStartUpdate}
+            className={`h-7 px-3 whitespace-nowrap bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-medium transition-colors ${radiusCls}`}
           >
             {t.updateConfirm}
           </button>

@@ -36,6 +36,13 @@ import {
 } from '../utils/recentFiles';
 import { applyTabRename } from '../utils/tabRename';
 import { reorderTabById } from '../utils/tabReorder';
+import {
+  autoSaveAllBeforeUpdate,
+  mergeRecoveredDrafts,
+  UPDATE_DRAFTS_STORAGE_KEY,
+  type AutoSaveBeforeUpdateResult,
+  type RecoveryDraft,
+} from '../utils/updateAutoSave';
 
 const TABS_STORAGE_KEY = STORAGE_KEYS.tabs.key;
 const ACTIVE_STORAGE_KEY = STORAGE_KEYS.activeTab.key;
@@ -394,6 +401,63 @@ export function useDocuments(t: Translations) {
     };
   }, [ingestDesktopPayload, processPdfBatch]);
 
+  // Recover any untitled drafts snapshotted before an auto-update restart.
+  useEffect(() => {
+    let active = true;
+    const bridge = (window as WindowWithFilePicker).velaDesktop;
+
+    const loadDrafts = async (): Promise<RecoveryDraft[]> => {
+      if (bridge?.loadUpdateDrafts) {
+        try {
+          const fromDisk = await bridge.loadUpdateDrafts();
+          if (Array.isArray(fromDisk) && fromDisk.length > 0) {
+            return fromDisk;
+          }
+        } catch {
+          // Fall through to localStorage check
+        }
+      }
+      try {
+        const raw = window.localStorage.getItem(UPDATE_DRAFTS_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as unknown;
+          if (Array.isArray(parsed)) return parsed as RecoveryDraft[];
+        }
+      } catch {
+        // Ignore corrupted draft JSON
+      }
+      return [];
+    };
+
+    void loadDrafts().then((drafts) => {
+      if (!active || drafts.length === 0) return;
+      let recovered = 0;
+      setDocuments((prev) => {
+        const merged = mergeRecoveredDrafts(prev, drafts);
+        recovered = merged.recoveredCount;
+        return merged.documents;
+      });
+      if (recovered > 0) {
+        setActiveId((prevActive) => prevActive || drafts[0].id);
+        showToast(t.updateRecoveredDrafts(recovered), 4000);
+      }
+      if (bridge?.clearUpdateDrafts) {
+        void bridge.clearUpdateDrafts().catch(() => {});
+      }
+      try {
+        window.localStorage.removeItem(UPDATE_DRAFTS_STORAGE_KEY);
+      } catch {
+        // Ignore storage errors
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+    // Run once on startup.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const removeRecentFileEntry = useCallback((filePath: string): RecentFileEntry | null => {
     const result = removeRecentFile(recentFilesRef.current, filePath);
     recentFilesRef.current = result.list;
@@ -717,6 +781,53 @@ export function useDocuments(t: Translations) {
     }
   }, [activeDocument, showToast, t]);
 
+  const autoSaveForUpdate = useCallback(async (): Promise<AutoSaveBeforeUpdateResult> => {
+    const win = window as WindowWithFilePicker;
+    const bridge = win.velaDesktop;
+    const currentDocs = documentsRef.current;
+
+    const persistDrafts = async (
+      drafts: readonly RecoveryDraft[]
+    ): Promise<{ ok: boolean; error?: string }> => {
+      if (bridge?.saveUpdateDrafts) {
+        return bridge.saveUpdateDrafts(drafts);
+      }
+      try {
+        if (drafts.length === 0) {
+          window.localStorage.removeItem(UPDATE_DRAFTS_STORAGE_KEY);
+        } else {
+          window.localStorage.setItem(UPDATE_DRAFTS_STORAGE_KEY, JSON.stringify(drafts));
+        }
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err instanceof Error ? err.message : String(err) };
+      }
+    };
+
+    const result = await autoSaveAllBeforeUpdate({
+      documents: currentDocs,
+      saveFile: bridge?.saveFile,
+      fileHandles: fileHandlesRef.current,
+      persistDrafts,
+      flushTabStorage: () => {
+        const serialized = JSON.stringify(documentsRef.current);
+        if (serialized.length <= MAX_PERSIST_BYTES) {
+          window.localStorage.setItem(TABS_STORAGE_KEY, serialized);
+        }
+        window.localStorage.setItem(ACTIVE_STORAGE_KEY, activeId);
+      },
+    });
+
+    if (result.savedDocIds.length > 0) {
+      const savedSet = new Set(result.savedDocIds);
+      setDocuments((prev) =>
+        prev.map((doc) => (savedSet.has(doc.id) ? { ...doc, isDirty: false } : doc))
+      );
+    }
+
+    return result;
+  }, [activeId]);
+
   const resetSamples = useCallback(() => {
     fileHandlesRef.current.clear();
     const fresh = [...INITIAL_DOCUMENTS];
@@ -740,6 +851,7 @@ export function useDocuments(t: Translations) {
     closeTab,
     saveActiveDocument,
     saveAsActiveDocument,
+    autoSaveForUpdate,
     resetSamples,
     statusToast,
     pdfConversionStatus,

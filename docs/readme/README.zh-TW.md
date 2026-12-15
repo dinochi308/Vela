@@ -3,7 +3,7 @@
 </h1>
 
 <p align="center">
-  <a href="https://github.com/dinochi308/Vela/releases"><img src="https://img.shields.io/badge/version-2.1.0-blue" alt="版本 2.1.0" /></a>
+  <a href="https://github.com/dinochi308/Vela/releases"><img src="https://img.shields.io/badge/version-2.2.0-blue" alt="版本 2.2.0" /></a>
   <img src="https://img.shields.io/badge/license-MIT-green" alt="授權：MIT" />
   <img src="https://img.shields.io/badge/platform-Windows-lightgrey" alt="平台：Windows" />
   <img src="https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white" alt="Tauri 2" />
@@ -91,7 +91,7 @@ npx tauri build
 
 ## 下載
 
-從 [**v2.1.0 GitHub Release**](https://github.com/dinochi308/Vela/releases/tag/v2.1.0) 下載 `Vela_2.1.0_x64-setup.exe`。
+從 [**v2.2.0 GitHub Release**](https://github.com/dinochi308/Vela/releases/tag/v2.2.0) 下載 `Vela_2.2.0_x64-setup.exe`。
 
 **已知限制：**
 

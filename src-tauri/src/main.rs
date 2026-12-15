@@ -6,10 +6,11 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use serde::{Deserialize, Serialize};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
-use tauri::{AppHandle, Emitter, Manager, State};
+use std::time::{Duration, Instant};
+use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, Position, State, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use vela_lib::core::{
@@ -18,8 +19,17 @@ use vela_lib::core::{
     PendingQueue, SessionWhitelist, MAX_PDF_READ_BYTES, MAX_READ_BYTES,
 };
 use vela_lib::recent::{RecentFileService, DEFAULT_MAX_ENTRIES};
+use vela_lib::updater::{
+    check_for_update, cleanup_stale_backup, clear_recovery_drafts, download_and_stage_update,
+    ensure_path_within_dir, load_recovery_drafts, save_recovery_drafts, spawn_apply_and_relaunch,
+    RecoveryDraft, UpdateManifest, UpdateProgressState, UPDATES_SUBDIR,
+};
 
 const RECENT_STORAGE_FILE: &str = "recent-files.json";
+const UPDATE_PROGRESS_WINDOW_LABEL: &str = "update-progress";
+const UPDATE_WINDOW_LOGICAL_W: f64 = 360.0;
+const UPDATE_WINDOW_LOGICAL_H: f64 = 200.0;
+const UPDATE_WINDOW_MARGIN_LOGICAL: f64 = 16.0;
 
 pub struct AppState {
     pub whitelist: Mutex<SessionWhitelist>,
@@ -28,6 +38,8 @@ pub struct AppState {
     pub pending_pdfs: Mutex<Vec<PdfFileDescriptor>>,
     pub recent: Mutex<RecentFileService>,
     pub renderer_ready: AtomicBool,
+    pub updates_dir: PathBuf,
+    pub update_progress: Mutex<Option<UpdateProgressState>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -502,6 +514,213 @@ fn remove_recent_file(path: String, state: State<AppState>) -> bool {
     state.recent.lock().expect("recent poisoned").remove_path(&path)
 }
 
+fn broadcast_update_progress(app: &AppHandle, state: &AppState, progress: UpdateProgressState) {
+    *state
+        .update_progress
+        .lock()
+        .expect("update_progress poisoned") = Some(progress.clone());
+    let _ = app.emit("vela:update-progress", &progress);
+}
+
+fn position_window_bottom_right(app: &AppHandle, win: &tauri::WebviewWindow) {
+    if let Ok(Some(monitor)) = app.primary_monitor() {
+        let scale = monitor.scale_factor();
+        let work = monitor.work_area();
+        let phys_w = (UPDATE_WINDOW_LOGICAL_W * scale).round() as i32;
+        let phys_h = (UPDATE_WINDOW_LOGICAL_H * scale).round() as i32;
+        let margin = (UPDATE_WINDOW_MARGIN_LOGICAL * scale).round() as i32;
+        let x = work.position.x + (work.size.width as i32) - phys_w - margin;
+        let y = work.position.y + (work.size.height as i32) - phys_h - margin;
+        let _ = win.set_position(Position::Physical(PhysicalPosition::new(x, y)));
+    }
+}
+
+/// Check for a newer Vela version without downloading the binary.
+#[tauri::command]
+async fn check_app_update(
+    app: AppHandle,
+    endpoint_override: Option<String>,
+) -> Result<Option<UpdateManifest>, String> {
+    let current_version = app.package_info().version.to_string();
+    check_for_update(&current_version, endpoint_override.as_deref()).await
+}
+
+/// Open (or focus) the frameless floating bottom-right update progress window.
+#[tauri::command]
+fn open_update_progress_window(
+    app: AppHandle,
+    state: State<AppState>,
+    initial_state: UpdateProgressState,
+) -> Result<(), String> {
+    broadcast_update_progress(&app, &state, initial_state);
+
+    if let Some(existing) = app.get_webview_window(UPDATE_PROGRESS_WINDOW_LABEL) {
+        position_window_bottom_right(&app, &existing);
+        let _ = existing.show();
+        let _ = existing.set_focus();
+        return Ok(());
+    }
+
+    let win = WebviewWindowBuilder::new(
+        &app,
+        UPDATE_PROGRESS_WINDOW_LABEL,
+        WebviewUrl::App("index.html?window=update-progress".into()),
+    )
+    .title("Vela Update")
+    .inner_size(UPDATE_WINDOW_LOGICAL_W, UPDATE_WINDOW_LOGICAL_H)
+    .decorations(false)
+    .resizable(false)
+    .always_on_top(true)
+    .skip_taskbar(true)
+    .shadow(true)
+    .visible(false)
+    .build()
+    .map_err(|e| format!("failed to create update progress window: {}", e))?;
+
+    position_window_bottom_right(&app, &win);
+    let _ = win.show();
+    Ok(())
+}
+
+#[tauri::command]
+fn close_update_progress_window(app: AppHandle) {
+    if let Some(win) = app.get_webview_window(UPDATE_PROGRESS_WINDOW_LABEL) {
+        let _ = win.close();
+    }
+}
+
+#[tauri::command]
+fn get_update_progress_state(state: State<AppState>) -> Option<UpdateProgressState> {
+    state
+        .update_progress
+        .lock()
+        .expect("update_progress poisoned")
+        .clone()
+}
+
+#[tauri::command]
+fn set_update_progress_state(
+    app: AppHandle,
+    state: State<AppState>,
+    progress_state: UpdateProgressState,
+) {
+    broadcast_update_progress(&app, &state, progress_state);
+}
+
+/// Download the update artifact, stream progress events to both windows, and verify SHA-256.
+#[tauri::command]
+async fn download_and_verify_update(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    manifest: UpdateManifest,
+    endpoint_override: Option<String>,
+) -> Result<String, String> {
+    let current_version = app.package_info().version.to_string();
+    let target_version = manifest.version.clone();
+    let updates_dir = state.updates_dir.clone();
+
+    let mut last_emit = Instant::now() - Duration::from_secs(1);
+    let mut last_pct: u8 = 255;
+
+    let staged = download_and_stage_update(
+        &manifest,
+        &current_version,
+        endpoint_override.as_deref(),
+        &updates_dir,
+        |downloaded, total| {
+            let pct: u8 = match total {
+                Some(t) if t > 0 => ((downloaded.saturating_mul(85)) / t).min(85) as u8,
+                _ => ((downloaded / (1024 * 1024)).saturating_mul(8)).min(80) as u8,
+            };
+            let now = Instant::now();
+            if pct != last_pct || now.duration_since(last_emit) >= Duration::from_millis(80) {
+                last_pct = pct;
+                last_emit = now;
+                broadcast_update_progress(
+                    &app,
+                    &state,
+                    UpdateProgressState {
+                        stage: "downloading".to_string(),
+                        current_version: current_version.clone(),
+                        target_version: target_version.clone(),
+                        progress: pct,
+                        downloaded_bytes: Some(downloaded),
+                        total_bytes: total,
+                        error_code: None,
+                        error_message: None,
+                    },
+                );
+            }
+        },
+    )
+    .await?;
+
+    broadcast_update_progress(
+        &app,
+        &state,
+        UpdateProgressState {
+            stage: "verifying".to_string(),
+            current_version,
+            target_version,
+            progress: 88,
+            downloaded_bytes: None,
+            total_bytes: None,
+            error_code: None,
+            error_message: None,
+        },
+    );
+
+    Ok(staged.to_string_lossy().to_string())
+}
+
+/// Apply a verified staged executable in-place (no installer wizard) and restart Vela.
+/// Must only be called AFTER frontend auto-save has succeeded.
+#[tauri::command]
+fn apply_staged_update(
+    app: AppHandle,
+    state: State<AppState>,
+    staged_exe_path: String,
+) -> Result<(), String> {
+    let validated_staged = ensure_path_within_dir(&state.updates_dir, Path::new(&staged_exe_path))?;
+    let current_exe =
+        std::env::current_exe().map_err(|e| format!("failed to locate current exe: {}", e))?;
+
+    spawn_apply_and_relaunch(&state.updates_dir, &current_exe, &validated_staged, true)?;
+
+    // Give the IPC response a brief moment to flush before exiting cleanly so
+    // the detached helper script can replace the binary and relaunch Vela.
+    let app_handle = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(250));
+        app_handle.exit(0);
+    });
+    Ok(())
+}
+
+#[tauri::command]
+fn save_update_drafts(drafts: Vec<RecoveryDraft>, state: State<AppState>) -> SaveResult {
+    match save_recovery_drafts(&state.updates_dir, &drafts) {
+        Ok(_) => SaveResult {
+            ok: true,
+            error: None,
+        },
+        Err(e) => SaveResult {
+            ok: false,
+            error: Some(e),
+        },
+    }
+}
+
+#[tauri::command]
+fn load_update_drafts(state: State<AppState>) -> Vec<RecoveryDraft> {
+    load_recovery_drafts(&state.updates_dir)
+}
+
+#[tauri::command]
+fn clear_update_drafts(state: State<AppState>) {
+    clear_recovery_drafts(&state.updates_dir);
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
@@ -515,6 +734,9 @@ fn main() {
                 .path()
                 .app_data_dir()
                 .expect("failed to resolve app data dir");
+            if let Ok(exe) = std::env::current_exe() {
+                cleanup_stale_backup(&exe);
+            }
             app.manage(AppState {
                 whitelist: Mutex::new(SessionWhitelist::default()),
                 pdf_whitelist: Mutex::new(SessionWhitelist::default()),
@@ -525,6 +747,8 @@ fn main() {
                     DEFAULT_MAX_ENTRIES,
                 )),
                 renderer_ready: AtomicBool::new(false),
+                updates_dir: data_dir.join(UPDATES_SUBDIR),
+                update_progress: Mutex::new(None),
             });
             // Files passed to the first launch (double-click / CLI).
             forward_files(
@@ -544,7 +768,17 @@ fn main() {
             save_as_markdown_file,
             list_recent_files,
             remove_recent_file,
-            open_external
+            open_external,
+            check_app_update,
+            open_update_progress_window,
+            close_update_progress_window,
+            get_update_progress_state,
+            set_update_progress_state,
+            download_and_verify_update,
+            apply_staged_update,
+            save_update_drafts,
+            load_update_drafts,
+            clear_update_drafts
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

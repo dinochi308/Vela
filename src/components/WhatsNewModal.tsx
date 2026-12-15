@@ -53,7 +53,7 @@ export function WhatsNewModal({ version, stylePreset, onClose, t }: WhatsNewModa
       >
         <div className="flex items-center gap-3 px-4 py-3 border-b border-outline-variant">
           <Sparkles className="w-4 h-4 text-accent flex-shrink-0" strokeWidth={1.5} />
-          <span className="text-sm font-headline font-semibold text-on-surface">
+          <span className="text-sm font-headline font-semibold text-on-surface min-w-0 truncate">
             {t.whatsNewTitle}
           </span>
           <span className="text-[11px] font-mono px-1.5 py-0.5 rounded-[3px] bg-accent-tint text-accent flex-shrink-0">
@@ -106,7 +106,7 @@ export function WhatsNewModal({ version, stylePreset, onClose, t }: WhatsNewModa
           <button
             type="button"
             onClick={onClose}
-            className={`h-7 px-3 bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-medium transition-colors ${
+            className={`h-7 px-3 whitespace-nowrap bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-medium transition-colors ${
               isTerminal ? 'rounded-none' : isMono ? 'rounded-[2px]' : 'rounded-md'
             }`}
           >

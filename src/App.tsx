@@ -9,6 +9,7 @@ import { StatusBar } from './components/StatusBar';
 import { TabBar } from './components/TabBar';
 import { TocSidebar } from './components/TocSidebar';
 import { TopBar } from './components/TopBar';
+import { UpdateProgressCard } from './components/UpdateProgressCard';
 import { UpdateToast } from './components/UpdateToast';
 import { VelaLogo } from './components/VelaLogo';
 import { ChristmasEmptyArt } from './components/VelaLogoChristmas';
@@ -72,6 +73,7 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
     closeTab,
     saveActiveDocument,
     saveAsActiveDocument,
+    autoSaveForUpdate,
     resetSamples,
     statusToast,
     pdfConversionStatus,
@@ -121,7 +123,9 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
   const [findBarOpen, setFindBarOpen] = useState<boolean>(false);
   const [replaceOpen, setReplaceOpen] = useState<boolean>(false);
   const [whatsNewVersion, setWhatsNewVersion] = useState<string | null>(null);
-  const updateChecker = useUpdateChecker();
+  const updateChecker = useUpdateChecker({
+    onAutoSaveBeforeRestart: autoSaveForUpdate,
+  });
   const [findQuery, setFindQuery] = useState<string>('');
   const [findMatchCount, setFindMatchCount] = useState<number>(0);
   const [activeFindIndex, setActiveFindIndex] = useState<number>(0);
@@ -611,6 +615,7 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
         updateCheckStatus={updateChecker.status}
         availableUpdateVersion={updateChecker.update?.version ?? null}
         onCheckUpdate={() => updateChecker.check('manual')}
+        onStartUpdate={updateChecker.startUpdate}
         t={t}
       />
 
@@ -709,11 +714,11 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
                   {t.emptySubtitleSuffix}
                 </p>
               </div>
-              <div className="flex items-center justify-center gap-2">
+              <div className="flex flex-wrap items-center justify-center gap-2">
                 <button
                   type="button"
                   onClick={() => void handleOpenFilePicker()}
-                  className={`h-8 inline-flex items-center gap-1.5 px-3.5 bg-primary-btn hover:bg-primary-btn-hover text-xs font-medium text-primary-btn-fg transition-colors ${
+                  className={`h-8 inline-flex items-center gap-1.5 px-3.5 whitespace-nowrap bg-primary-btn hover:bg-primary-btn-hover text-xs font-medium text-primary-btn-fg transition-colors ${
                     stylePreset === 'terminal'
                       ? 'rounded-none'
                       : stylePreset === 'mono'
@@ -721,13 +726,13 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
                         : 'rounded-md'
                   }`}
                 >
-                  <FolderOpen className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <FolderOpen className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={1.5} />
                   <span>{t.openFileBtn}</span>
                 </button>
                 <button
                   type="button"
                   onClick={createNewTab}
-                  className={`h-8 inline-flex items-center gap-1.5 px-3.5 bg-surface-container-high hover:bg-surface-variant border border-outline-variant text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors ${
+                  className={`h-8 inline-flex items-center gap-1.5 px-3.5 whitespace-nowrap bg-surface-container-high hover:bg-surface-variant border border-outline-variant text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors ${
                     stylePreset === 'terminal'
                       ? 'rounded-none'
                       : stylePreset === 'mono'
@@ -876,13 +881,26 @@ export function App({ initialViewMode = 'preview' }: AppProps) {
         t={t}
       />
 
-      {/* Update prompt (prompt-only: confirm opens the GitHub releases page) */}
+      {/* Update prompt (user-initiated: clicking Update Now starts in-app update) */}
       {updateChecker.status === 'available' && updateChecker.update && (
         <UpdateToast
+          currentVersion={__APP_VERSION__}
           update={updateChecker.update}
           stylePreset={stylePreset}
+          onStartUpdate={updateChecker.startUpdate}
           onDismiss={updateChecker.dismiss}
           t={t}
+        />
+      )}
+
+      {/* Fallback in-app bottom-right progress card when child window is unavailable */}
+      {updateChecker.showInlineProgress && updateChecker.progressState && (
+        <UpdateProgressCard
+          state={updateChecker.progressState}
+          stylePreset={stylePreset}
+          t={t}
+          onRetry={updateChecker.startUpdate}
+          onClose={updateChecker.dismiss}
         />
       )}
 

@@ -2,6 +2,6 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "Default capability for the Vela main window",
-  "windows": ["main"],
-  "permissions": ["core:default", "core:window:allow-set-title", "dialog:default", "updater:default"]
+  "windows": ["main", "update-progress"],
+  "permissions": ["core:default", "core:window:allow-set-title", "core:window:allow-close", "core:window:allow-start-dragging", "dialog:default", "updater:default"]
 }

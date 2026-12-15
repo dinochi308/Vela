@@ -35,7 +35,7 @@ export interface EditableTableBlockProps {
  * the preview then re-renders from the updated Markdown source.
  */
 
-const CONTEXT_MENU_W = 148;
+const CONTEXT_MENU_W = 176;
 const CONTEXT_MENU_H = 124;
 
 function clampMenuPosition(x: number, y: number): { x: number; y: number } {
@@ -206,7 +206,7 @@ export function EditableTableBlock({
           role="menu"
           aria-label={t.tableEditMenu}
           data-no-preview-edit="true"
-          className={`fixed z-50 min-w-[140px] bg-surface-container-high border border-outline-variant shadow-lg py-1 ${
+          className={`fixed z-50 min-w-[168px] bg-surface-container-high border border-outline-variant shadow-lg py-1 ${
             isTerminal ? 'rounded-none font-mono' : 'rounded-md'
           }`}
           style={{ left: cellMenu.x, top: cellMenu.y }}
@@ -220,12 +220,12 @@ export function EditableTableBlock({
               handleAddRow(cellMenu.row);
               setCellMenu(null);
             }}
-            className={`w-full h-7 px-3 inline-flex items-center gap-2 text-[12px] text-on-surface hover:bg-surface-variant disabled:opacity-30 disabled:pointer-events-none transition-colors ${
+            className={`w-full h-7 px-3 whitespace-nowrap inline-flex items-center gap-2 text-[12px] text-on-surface hover:bg-surface-variant disabled:opacity-30 disabled:pointer-events-none transition-colors ${
               isTerminal ? 'rounded-none font-mono' : ''
             }`}
           >
-            <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
-            {t.tableAddRow}
+            <Plus className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={1.5} />
+            <span>{t.tableAddRow}</span>
           </button>
           <button
             type="button"
@@ -235,12 +235,12 @@ export function EditableTableBlock({
               handleDeleteRow(cellMenu.row);
               setCellMenu(null);
             }}
-            className={`w-full h-7 px-3 inline-flex items-center gap-2 text-[12px] text-on-surface hover:bg-surface-variant disabled:opacity-30 disabled:pointer-events-none transition-colors ${
+            className={`w-full h-7 px-3 whitespace-nowrap inline-flex items-center gap-2 text-[12px] text-on-surface hover:bg-surface-variant disabled:opacity-30 disabled:pointer-events-none transition-colors ${
               isTerminal ? 'rounded-none font-mono' : ''
             }`}
           >
-            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-            {t.tableDeleteRow}
+            <Trash2 className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={1.5} />
+            <span>{t.tableDeleteRow}</span>
           </button>
           <button
             type="button"
@@ -250,12 +250,12 @@ export function EditableTableBlock({
               handleAddColumn(cellMenu.col);
               setCellMenu(null);
             }}
-            className={`w-full h-7 px-3 inline-flex items-center gap-2 text-[12px] text-on-surface hover:bg-surface-variant disabled:opacity-30 disabled:pointer-events-none transition-colors ${
+            className={`w-full h-7 px-3 whitespace-nowrap inline-flex items-center gap-2 text-[12px] text-on-surface hover:bg-surface-variant disabled:opacity-30 disabled:pointer-events-none transition-colors ${
               isTerminal ? 'rounded-none font-mono' : ''
             }`}
           >
-            <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
-            {t.tableAddCol}
+            <Plus className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={1.5} />
+            <span>{t.tableAddCol}</span>
           </button>
           <button
             type="button"
@@ -265,12 +265,12 @@ export function EditableTableBlock({
               handleDeleteColumn(cellMenu.col);
               setCellMenu(null);
             }}
-            className={`w-full h-7 px-3 inline-flex items-center gap-2 text-[12px] text-on-surface hover:bg-surface-variant disabled:opacity-30 disabled:pointer-events-none transition-colors ${
+            className={`w-full h-7 px-3 whitespace-nowrap inline-flex items-center gap-2 text-[12px] text-on-surface hover:bg-surface-variant disabled:opacity-30 disabled:pointer-events-none transition-colors ${
               isTerminal ? 'rounded-none font-mono' : ''
             }`}
           >
-            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-            {t.tableDeleteCol}
+            <Trash2 className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={1.5} />
+            <span>{t.tableDeleteCol}</span>
           </button>
         </div>
       )}

@@ -57,6 +57,7 @@ export interface TopBarProps {
   readonly updateCheckStatus: UpdateCheckStatus;
   readonly availableUpdateVersion: string | null;
   readonly onCheckUpdate: () => void;
+  readonly onStartUpdate: () => void;
   readonly t: Translations;
 }
 
@@ -153,6 +154,7 @@ export function TopBar({
   updateCheckStatus,
   availableUpdateVersion,
   onCheckUpdate,
+  onStartUpdate,
   t,
 }: TopBarProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -218,7 +220,7 @@ export function TopBar({
     { id: 'raw', label: t.raw, Icon: FileCode2 },
   ] as const;
 
-  const compactActionCls = 'w-7 xl:w-auto xl:px-2.5';
+  const compactActionCls = 'w-7 2xl:w-auto 2xl:px-2.5';
 
   return (
     <header className={BAR_CLS}>
@@ -285,7 +287,7 @@ export function TopBar({
             aria-label={t.newTab}
           >
             <FilePlus2 className="w-3.5 h-3.5 flex-shrink-0" {...iconProps} />
-            <span className="hidden xl:inline">{isTerminal ? `+${t.newTab}` : t.newTab}</span>
+            <span className="hidden 2xl:inline">{isTerminal ? `+${t.newTab}` : t.newTab}</span>
           </button>
 
           {/* Save */}
@@ -298,7 +300,7 @@ export function TopBar({
             aria-label={t.save}
           >
             <Save className="w-3.5 h-3.5 flex-shrink-0" {...iconProps} />
-            <span className="hidden xl:inline">{t.save}</span>
+            <span className="hidden 2xl:inline">{t.save}</span>
           </button>
 
           {/* Replace (plain-text find & replace for the active document) */}
@@ -311,7 +313,7 @@ export function TopBar({
             aria-label={t.replaceTitle}
           >
             <Replace className="w-3.5 h-3.5 flex-shrink-0" {...iconProps} />
-            <span className="hidden xl:inline">{t.replaceTitle}</span>
+            <span className="hidden 2xl:inline">{t.replaceTitle}</span>
           </button>
 
           {/* Save As (unified on the bar for all styles in v5) */}
@@ -324,7 +326,7 @@ export function TopBar({
             aria-label={t.saveAs}
           >
             <SaveAll className="w-3.5 h-3.5 flex-shrink-0" {...iconProps} />
-            <span className="hidden xl:inline">{t.saveAs}</span>
+            <span className="hidden 2xl:inline">{t.saveAs}</span>
           </button>
         </div>
 
@@ -507,7 +509,7 @@ export function TopBar({
 
           {settingsOpen && (
             <div
-              className={`absolute right-0 top-full mt-1.5 w-72 max-h-[calc(100dvh-56px)] overflow-y-auto border border-outline bg-surface-container p-3 space-y-3 z-50 ${popoverRadiusCls}`}
+              className={`absolute right-0 top-full mt-1.5 w-80 max-w-[calc(100vw-1rem)] max-h-[calc(100dvh-56px)] overflow-y-auto border border-outline bg-surface-container p-3 space-y-3 z-50 ${popoverRadiusCls}`}
             >
               {/* Interface Style Presets (No A/B/C codes) */}
               <div className="space-y-1.5">
@@ -545,7 +547,7 @@ export function TopBar({
                               <span className="truncate">{t[opt.labelKey]}</span>
                               {opt.isDefault && (
                                 <span
-                                  className={`text-[10px] font-mono px-1 py-0.2 ${
+                                  className={`text-[10px] font-mono px-1 py-0.2 whitespace-nowrap flex-shrink-0 ${
                                     isTerminal ? 'rounded-none' : 'rounded-[3px]'
                                   } bg-accent-tint text-accent`}
                                 >
@@ -585,26 +587,26 @@ export function TopBar({
                   <button
                     type="button"
                     onClick={(e) => onChangeTheme('dark', e)}
-                    className={`h-7 inline-flex items-center justify-center gap-1.5 text-xs font-medium transition-colors ${radiusCls} ${
+                    className={`h-7 px-2 min-w-0 whitespace-nowrap inline-flex items-center justify-center gap-1.5 text-xs font-medium transition-colors ${radiusCls} ${
                       theme === 'dark'
                         ? 'bg-surface-container-highest text-on-surface'
                         : 'text-on-surface-muted hover:text-on-surface'
                     }`}
                   >
-                    <Moon className="w-3 h-3" {...iconProps} />
-                    <span>{t.darkMode}</span>
+                    <Moon className="w-3 h-3 flex-shrink-0" {...iconProps} />
+                    <span className="truncate">{t.darkMode}</span>
                   </button>
                   <button
                     type="button"
                     onClick={(e) => onChangeTheme('light', e)}
-                    className={`h-7 inline-flex items-center justify-center gap-1.5 text-xs font-medium transition-colors ${radiusCls} ${
+                    className={`h-7 px-2 min-w-0 whitespace-nowrap inline-flex items-center justify-center gap-1.5 text-xs font-medium transition-colors ${radiusCls} ${
                       theme === 'light'
                         ? 'bg-surface-container-highest text-on-surface'
                         : 'text-on-surface-muted hover:text-on-surface'
                     }`}
                   >
-                    <Sun className="w-3 h-3" {...iconProps} />
-                    <span>{t.lightMode}</span>
+                    <Sun className="w-3 h-3 flex-shrink-0" {...iconProps} />
+                    <span className="truncate">{t.lightMode}</span>
                   </button>
                 </div>
               </div>
@@ -620,50 +622,50 @@ export function TopBar({
                     <button
                       type="button"
                       onClick={() => onChangeWidthMode('standard')}
-                      className={`h-7 inline-flex items-center justify-center gap-1.5 text-xs font-medium transition-colors ${radiusCls} ${
+                      className={`h-7 px-2 min-w-0 whitespace-nowrap inline-flex items-center justify-center gap-1.5 text-xs font-medium transition-colors ${radiusCls} ${
                         widthMode === 'standard'
                           ? 'bg-surface-container-highest text-on-surface'
                           : 'text-on-surface-muted hover:text-on-surface'
                       }`}
                     >
-                      <span>{t.standardWidth}</span>
+                      <span className="truncate">{t.standardWidth}</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => onChangeWidthMode('wide')}
-                      className={`h-7 inline-flex items-center justify-center gap-1.5 text-xs font-medium transition-colors ${radiusCls} ${
+                      className={`h-7 px-2 min-w-0 whitespace-nowrap inline-flex items-center justify-center gap-1.5 text-xs font-medium transition-colors ${radiusCls} ${
                         widthMode === 'wide'
                           ? 'bg-surface-container-highest text-on-surface'
                           : 'text-on-surface-muted hover:text-on-surface'
                       }`}
                     >
-                      <span>{t.wideWidth}</span>
+                      <span className="truncate">{t.wideWidth}</span>
                     </button>
                   </div>
                 </div>
               )}
 
               {/* Font Size Control inside Settings (always reachable at 760px) */}
-              <div className="pt-2.5 border-t border-outline-variant flex items-center justify-between">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-on-surface-muted">
+              <div className="pt-2.5 border-t border-outline-variant flex items-center justify-between gap-2">
+                <span className="text-[11px] font-mono uppercase tracking-wider text-on-surface-muted whitespace-nowrap">
                   {t.fontSizeLabel}
                 </span>
-                <div className="flex items-center gap-1 font-mono text-[11px]">
+                <div className="flex items-center gap-1 font-mono text-[11px] flex-shrink-0">
                   <button
                     type="button"
                     onClick={onDecreaseFont}
-                    className={`h-7 px-2 border border-outline-variant bg-surface-dim text-on-surface-variant hover:text-on-surface hover:bg-surface-variant ${radiusCls}`}
+                    className={`h-7 px-2 whitespace-nowrap border border-outline-variant bg-surface-dim text-on-surface-variant hover:text-on-surface hover:bg-surface-variant ${radiusCls}`}
                     title={t.decreaseFont}
                   >
                     A-
                   </button>
-                  <span className="tabular-nums text-on-surface-muted w-11 text-center">
+                  <span className="tabular-nums text-on-surface-muted w-11 text-center whitespace-nowrap">
                     {fontSize}px
                   </span>
                   <button
                     type="button"
                     onClick={onIncreaseFont}
-                    className={`h-7 px-2 border border-outline-variant bg-surface-dim text-on-surface-variant hover:text-on-surface hover:bg-surface-variant ${radiusCls}`}
+                    className={`h-7 px-2 whitespace-nowrap border border-outline-variant bg-surface-dim text-on-surface-variant hover:text-on-surface hover:bg-surface-variant ${radiusCls}`}
                     title={t.increaseFont}
                   >
                     A+
@@ -674,14 +676,14 @@ export function TopBar({
               {/* Language Setting */}
               <div className="space-y-1.5 pt-2.5 border-t border-outline-variant">
                 <div className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-on-surface-muted">
-                  <Globe className="w-3 h-3" {...iconProps} />
+                  <Globe className="w-3 h-3 flex-shrink-0" {...iconProps} />
                   <span>{t.language}</span>
                 </div>
                 <div className={`grid grid-cols-2 gap-1 p-0.5 bg-surface-dim border border-outline-variant ${radiusCls}`}>
                   <button
                     type="button"
                     onClick={() => onChangeLocale('zh-TW')}
-                    className={`h-7 text-xs font-medium transition-colors ${radiusCls} ${
+                    className={`h-7 px-2 min-w-0 whitespace-nowrap truncate text-xs font-medium transition-colors ${radiusCls} ${
                       locale === 'zh-TW'
                         ? 'bg-surface-container-highest text-on-surface'
                         : 'text-on-surface-muted hover:text-on-surface'
@@ -692,7 +694,7 @@ export function TopBar({
                   <button
                     type="button"
                     onClick={() => onChangeLocale('en')}
-                    className={`h-7 text-xs font-medium transition-colors ${radiusCls} ${
+                    className={`h-7 px-2 min-w-0 whitespace-nowrap truncate text-xs font-medium transition-colors ${radiusCls} ${
                       locale === 'en'
                         ? 'bg-surface-container-highest text-on-surface'
                         : 'text-on-surface-muted hover:text-on-surface'
@@ -703,21 +705,31 @@ export function TopBar({
                 </div>
               </div>
 
-              {/* Version + Update Check (prompt-only: confirm opens the releases page) */}
+              {/* Version + In-App Update Check */}
               <div className="space-y-1.5 pt-2.5 border-t border-outline-variant">
                 <div className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-on-surface-muted">
-                  <RefreshCw className="w-3 h-3" {...iconProps} />
+                  <RefreshCw className="w-3 h-3 flex-shrink-0" {...iconProps} />
                   <span>{t.checkUpdate}</span>
                 </div>
                 <div className="flex items-center justify-between gap-2 px-0.5">
-                  <span className="text-xs font-mono text-on-surface-variant tabular-nums">
+                  <span
+                    className="text-xs font-mono text-on-surface-variant tabular-nums min-w-0 truncate"
+                    title={`${t.settingsVersionLabel} · v${__APP_VERSION__}`}
+                  >
                     {t.settingsVersionLabel} · v{__APP_VERSION__}
                   </span>
                   <button
                     type="button"
                     onClick={onCheckUpdate}
-                    disabled={updateCheckStatus === 'checking'}
-                    className={`h-7 px-2 border border-outline-variant bg-surface-dim text-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-variant disabled:opacity-40 disabled:pointer-events-none transition-colors ${radiusCls}`}
+                    disabled={
+                      updateCheckStatus === 'checking' ||
+                      updateCheckStatus === 'downloading' ||
+                      updateCheckStatus === 'verifying' ||
+                      updateCheckStatus === 'saving' ||
+                      updateCheckStatus === 'applying' ||
+                      updateCheckStatus === 'restarting'
+                    }
+                    className={`h-7 px-2.5 flex-shrink-0 whitespace-nowrap border border-outline-variant bg-surface-dim text-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-variant disabled:opacity-40 disabled:pointer-events-none transition-colors ${radiusCls}`}
                   >
                     {t.checkUpdate}
                   </button>
@@ -726,7 +738,7 @@ export function TopBar({
                   updateCheckStatus === 'no-update' ||
                   updateCheckStatus === 'error' ||
                   updateCheckStatus === 'offline') && (
-                  <p className="text-[11px] text-on-surface-muted px-0.5">
+                  <p className="text-[11px] text-on-surface-muted px-0.5 leading-snug">
                     {updateCheckStatus === 'checking' && t.updateChecking}
                     {updateCheckStatus === 'no-update' && t.updateUpToDate}
                     {updateCheckStatus === 'error' && t.updateFailed}
@@ -735,15 +747,21 @@ export function TopBar({
                 )}
                 {updateCheckStatus === 'available' && availableUpdateVersion && (
                   <div className="flex items-center justify-between gap-2 px-0.5">
-                    <span className="text-[11px] font-mono text-accent truncate">
+                    <span
+                      className="text-[11px] font-mono text-accent min-w-0 truncate"
+                      title={t.updateAvailableTitle(availableUpdateVersion)}
+                    >
                       {t.updateAvailableTitle(availableUpdateVersion)}
                     </span>
                     <button
                       type="button"
-                      onClick={onCheckUpdate}
-                      className="h-6 px-1.5 rounded bg-surface-dim border border-outline-variant text-[11px] text-on-surface-variant hover:text-on-surface"
+                      onClick={() => {
+                        setSettingsOpen(false);
+                        onStartUpdate();
+                      }}
+                      className={`h-6 px-2 flex-shrink-0 whitespace-nowrap bg-accent hover:bg-accent-hover text-accent-foreground text-[11px] font-medium transition-colors ${radiusCls}`}
                     >
-                      {t.updateRetry}
+                      {t.updateConfirm}
                     </button>
                   </div>
                 )}
@@ -758,9 +776,9 @@ export function TopBar({
                     setSettingsOpen(false);
                   }}
                   title={t.resetSamplesTitle}
-                  className={`w-full h-7 flex items-center justify-center gap-1.5 border border-outline-variant bg-surface-dim hover:bg-surface-variant text-xs text-on-surface-variant hover:text-on-surface transition-colors ${radiusCls}`}
+                  className={`w-full h-7 px-2.5 whitespace-nowrap flex items-center justify-center gap-1.5 border border-outline-variant bg-surface-dim hover:bg-surface-variant text-xs text-on-surface-variant hover:text-on-surface transition-colors ${radiusCls}`}
                 >
-                  <RotateCcw className="w-3.5 h-3.5" {...iconProps} />
+                  <RotateCcw className="w-3.5 h-3.5 flex-shrink-0" {...iconProps} />
                   <span>{t.resetSamples}</span>
                 </button>
               </div>

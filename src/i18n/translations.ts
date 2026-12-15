@@ -70,6 +70,21 @@ export interface Translations {
   readonly updateFailed: string;
   readonly updateOffline: string;
   readonly updateRetry: string;
+  readonly updateWindowTitle: string;
+  readonly updateStageDownloading: string;
+  readonly updateStageVerifying: string;
+  readonly updateStageSaving: string;
+  readonly updateStageApplying: string;
+  readonly updateStageRestarting: string;
+  readonly updateStageCompleted: string;
+  readonly updateErrorOffline: string;
+  readonly updateErrorTimeout: string;
+  readonly updateErrorInvalidManifest: string;
+  readonly updateErrorDownload: string;
+  readonly updateErrorChecksum: string;
+  readonly updateErrorSave: (detail?: string) => string;
+  readonly updateErrorApply: (detail?: string) => string;
+  readonly updateRecoveredDrafts: (count: number) => string;
   readonly whatsNewTitle: string;
   readonly whatsNewCloseBtn: string;
   readonly whatsNewNotesUnavailable: string;
@@ -219,12 +234,29 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     updateChecking: '正在檢查更新…',
     updateUpToDate: '已是最新版本',
     updateAvailableTitle: (version: string) => `有新版本 v${version} 可用`,
-    updateAvailableBody: '不會自動下載或安裝；點「確認升級」開啟下載頁自行更新。',
-    updateConfirm: '確認升級',
+    updateAvailableBody: '不會自動下載或安裝；點「立即更新」後將下載更新、自動存檔並重啟套用。',
+    updateConfirm: '立即更新',
     updateDismiss: '關閉',
     updateFailed: '檢查更新失敗，請稍後重試',
     updateOffline: '目前離線，無法檢查更新',
     updateRetry: '重試',
+    updateWindowTitle: 'Vela 軟體更新',
+    updateStageDownloading: '正在下載更新…',
+    updateStageVerifying: '正在校驗更新檔案…',
+    updateStageSaving: '重啟前正在自動儲存開啟中的檔案…',
+    updateStageApplying: '正在準備套用更新…',
+    updateStageRestarting: '正在套用更新並重新啟動 Vela…',
+    updateStageCompleted: '更新完成',
+    updateErrorOffline: '無法連線至更新伺服器，請檢查網路後重試',
+    updateErrorTimeout: '連線逾時，請稍後重試',
+    updateErrorInvalidManifest: '更新資訊格式無效，已取消更新',
+    updateErrorDownload: '下載更新檔案失敗，目前版本仍可繼續使用',
+    updateErrorChecksum: '更新檔案校驗失敗（SHA-256 不符），已拒絕套用',
+    updateErrorSave: (detail?: string) =>
+      detail ? `自動存檔失敗，已中止重啟與更新：${detail}` : '自動存檔失敗，已中止重啟與更新',
+    updateErrorApply: (detail?: string) =>
+      detail ? `套用更新失敗（已保留目前版本）：${detail}` : '套用更新失敗，已保留目前版本',
+    updateRecoveredDrafts: (count: number) => `已於更新重啟後自動恢復 ${count} 個未命名分頁`,
     whatsNewTitle: '新版本更新內容',
     whatsNewCloseBtn: '知道了，開始使用',
     whatsNewNotesUnavailable: '暫時取得不了更新說明。',
@@ -374,12 +406,34 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     updateUpToDate: 'Up to date',
     updateAvailableTitle: (version: string) => `New version v${version} available`,
     updateAvailableBody:
-      'Nothing is downloaded or installed automatically; "Confirm" opens the download page.',
-    updateConfirm: 'Confirm upgrade',
+      'Nothing downloads automatically. Click "Update Now" to download, auto-save, and restart.',
+    updateConfirm: 'Update Now',
     updateDismiss: 'Dismiss',
     updateFailed: 'Update check failed, please retry later',
     updateOffline: 'You appear to be offline; update check unavailable',
     updateRetry: 'Retry',
+    updateWindowTitle: 'Vela Update',
+    updateStageDownloading: 'Downloading update…',
+    updateStageVerifying: 'Verifying update package…',
+    updateStageSaving: 'Auto-saving open files before restart…',
+    updateStageApplying: 'Preparing to apply update…',
+    updateStageRestarting: 'Applying update and restarting Vela…',
+    updateStageCompleted: 'Update complete',
+    updateErrorOffline: 'Cannot reach update server. Check your connection and retry.',
+    updateErrorTimeout: 'Connection timed out. Please try again.',
+    updateErrorInvalidManifest: 'Invalid update manifest. Update canceled.',
+    updateErrorDownload: 'Failed to download update. You can continue using the current version.',
+    updateErrorChecksum: 'Update checksum verification failed (SHA-256 mismatch). Update rejected.',
+    updateErrorSave: (detail?: string) =>
+      detail
+        ? `Auto-save failed; restart and update aborted: ${detail}`
+        : 'Auto-save failed; restart and update aborted.',
+    updateErrorApply: (detail?: string) =>
+      detail
+        ? `Failed to apply update (current version preserved): ${detail}`
+        : 'Failed to apply update; current version preserved.',
+    updateRecoveredDrafts: (count: number) =>
+      `Restored ${count} untitled ${count === 1 ? 'tab' : 'tabs'} after update restart`,
     whatsNewTitle: "What's new in this version",
     whatsNewCloseBtn: 'Got it, start writing',
     whatsNewNotesUnavailable: 'Release notes are unavailable right now.',

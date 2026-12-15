@@ -166,7 +166,7 @@ export function ReplaceModal({
 
         <div className="p-4 space-y-3">
           <label className="flex items-center gap-2.5">
-            <span className="w-16 flex-shrink-0 text-[11px] font-mono text-on-surface-muted text-right">
+            <span className="w-24 flex-shrink-0 text-[11px] font-mono text-on-surface-muted text-right whitespace-nowrap">
               {t.replaceFindLabel}
             </span>
             <input
@@ -175,11 +175,11 @@ export function ReplaceModal({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t.replaceFindLabel}
-              className={`flex-1 h-8 px-2.5 bg-surface-dim border border-outline-variant text-xs text-on-surface placeholder:text-on-surface-muted/60 focus:outline-none focus:border-accent/60 ${radiusCls}`}
+              className={`flex-1 min-w-0 h-8 px-2.5 bg-surface-dim border border-outline-variant text-xs text-on-surface placeholder:text-on-surface-muted/60 focus:outline-none focus:border-accent/60 ${radiusCls}`}
             />
           </label>
           <label className="flex items-center gap-2.5">
-            <span className="w-16 flex-shrink-0 text-[11px] font-mono text-on-surface-muted text-right">
+            <span className="w-24 flex-shrink-0 text-[11px] font-mono text-on-surface-muted text-right whitespace-nowrap">
               {t.replaceWithLabel}
             </span>
             <input
@@ -187,12 +187,12 @@ export function ReplaceModal({
               value={replacement}
               onChange={(e) => setReplacement(e.target.value)}
               placeholder={t.replaceWithLabel}
-              className={`flex-1 h-8 px-2.5 bg-surface-dim border border-outline-variant text-xs text-on-surface placeholder:text-on-surface-muted/60 focus:outline-none focus:border-accent/60 ${radiusCls}`}
+              className={`flex-1 min-w-0 h-8 px-2.5 bg-surface-dim border border-outline-variant text-xs text-on-surface placeholder:text-on-surface-muted/60 focus:outline-none focus:border-accent/60 ${radiusCls}`}
             />
           </label>
 
           <div className="flex items-center justify-between gap-2">
-            <label className="flex items-center gap-1.5 text-[11px] text-on-surface-muted cursor-pointer select-none">
+            <label className="flex items-center gap-1.5 text-[11px] text-on-surface-muted cursor-pointer select-none whitespace-nowrap">
               <input
                 type="checkbox"
                 checked={caseSensitive}
@@ -201,7 +201,7 @@ export function ReplaceModal({
               />
               {t.replaceCaseSensitive}
             </label>
-            <span className="text-[11px] font-mono text-on-surface-muted tabular-nums">
+            <span className="text-[11px] font-mono text-on-surface-muted tabular-nums whitespace-nowrap">
               {query.trim().length > 0 ? t.replaceMatches(matchCount) : ''}
             </span>
           </div>
@@ -211,7 +211,7 @@ export function ReplaceModal({
               type="button"
               onClick={handleReplaceNext}
               disabled={query.length === 0}
-              className={`h-7 px-3 bg-surface-dim border border-outline-variant text-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-variant disabled:opacity-35 disabled:pointer-events-none transition-colors ${radiusCls}`}
+              className={`h-7 px-3 whitespace-nowrap bg-surface-dim border border-outline-variant text-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-variant disabled:opacity-35 disabled:pointer-events-none transition-colors ${radiusCls}`}
             >
               {t.replaceBtn}
             </button>
@@ -219,7 +219,7 @@ export function ReplaceModal({
               type="button"
               onClick={handleReplaceAll}
               disabled={query.length === 0}
-              className={`h-7 px-3 bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-medium disabled:opacity-35 disabled:pointer-events-none transition-colors ${radiusCls}`}
+              className={`h-7 px-3 whitespace-nowrap bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-medium disabled:opacity-35 disabled:pointer-events-none transition-colors ${radiusCls}`}
             >
               {t.replaceAllBtn}
             </button>

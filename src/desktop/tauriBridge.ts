@@ -58,5 +58,12 @@ export function createTauriDesktopBridge(): VelaDesktopBridge {
         void unlisten.then((fn) => fn());
       };
     },
+
+    saveUpdateDrafts: (drafts) =>
+      invoke<DesktopSaveResult>('save_update_drafts', { drafts }),
+
+    loadUpdateDrafts: () => invoke('load_update_drafts'),
+
+    clearUpdateDrafts: () => invoke<void>('clear_update_drafts'),
   };
 }

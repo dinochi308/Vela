@@ -423,17 +423,17 @@ export function StyledTable({ children, stylePreset, t, editableCells }: StyledT
             <button
               type="button"
               onClick={handleCopyCsv}
-              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-mono text-on-surface-muted hover:text-on-surface hover:bg-surface-container transition-colors"
+              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-mono whitespace-nowrap text-on-surface-muted hover:text-on-surface hover:bg-surface-container transition-colors"
               title={t.copyCsv}
             >
               {copied ? (
                 <>
-                  <Check className="w-3.5 h-3.5 text-status-stable" strokeWidth={1.5} />
+                  <Check className="w-3.5 h-3.5 flex-shrink-0 text-status-stable" strokeWidth={1.5} />
                   <span className="text-status-stable">{t.copiedCsv}</span>
                 </>
               ) : (
                 <>
-                  <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <Copy className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={1.5} />
                   <span>{t.copyCsv}</span>
                 </>
               )}
@@ -441,14 +441,14 @@ export function StyledTable({ children, stylePreset, t, editableCells }: StyledT
             <button
               type="button"
               onClick={() => setWrapText((prev) => !prev)}
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono transition-colors ${
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono whitespace-nowrap transition-colors ${
                 wrapText
                   ? 'bg-accent-tint text-accent'
                   : 'text-on-surface-muted hover:text-on-surface hover:bg-surface-container'
               }`}
               title={wrapText ? t.wrapped : t.wrap}
             >
-              <WrapText className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <WrapText className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={1.5} />
               <span className="hidden sm:inline">{wrapText ? t.wrapped : t.wrap}</span>
             </button>
           </div>
@@ -635,19 +635,19 @@ export function StyledTable({ children, stylePreset, t, editableCells }: StyledT
           <button
             type="button"
             onClick={handleCopyCsv}
-            className={`h-6 inline-flex items-center gap-1.5 px-2 text-[11px] font-mono text-on-surface-muted hover:text-on-surface hover:bg-surface-variant transition-colors ${btnRadius}`}
+            className={`h-6 inline-flex items-center gap-1.5 px-2 text-[11px] font-mono whitespace-nowrap text-on-surface-muted hover:text-on-surface hover:bg-surface-variant transition-colors ${btnRadius}`}
             title={t.copyCsv}
           >
             {copied ? (
               <>
-                <Check className="w-3.5 h-3.5 text-status-stable" strokeWidth={1.5} />
+                <Check className="w-3.5 h-3.5 flex-shrink-0 text-status-stable" strokeWidth={1.5} />
                 <span className="text-status-stable">
                   {isTerminal ? '[COPIED]' : t.copiedCsv}
                 </span>
               </>
             ) : (
               <>
-                {!isTerminal && <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />}
+                {!isTerminal && <Copy className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={1.5} />}
                 <span>{isTerminal ? '[CSV]' : t.copyCsv}</span>
               </>
             )}
@@ -656,14 +656,14 @@ export function StyledTable({ children, stylePreset, t, editableCells }: StyledT
           <button
             type="button"
             onClick={() => setWrapText((prev) => !prev)}
-            className={`h-6 inline-flex items-center gap-1 px-2 text-[11px] font-mono transition-colors ${btnRadius} ${
+            className={`h-6 inline-flex items-center gap-1 px-2 text-[11px] font-mono whitespace-nowrap transition-colors ${btnRadius} ${
               wrapText
                 ? 'bg-accent-tint text-accent'
                 : 'text-on-surface-muted hover:text-on-surface hover:bg-surface-variant'
             }`}
             title={wrapText ? t.wrapped : t.wrap}
           >
-            {!isTerminal && <WrapText className="w-3.5 h-3.5" strokeWidth={1.5} />}
+            {!isTerminal && <WrapText className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={1.5} />}
             <span className="hidden sm:inline">
               {isTerminal ? (wrapText ? '[WRAPPED]' : '[WRAP]') : wrapText ? t.wrapped : t.wrap}
             </span>
