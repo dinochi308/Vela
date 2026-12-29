@@ -3,6 +3,9 @@
 // leading 'v'. Keep entries short: they are shown in the What's New dialog.
 
 export const BUILT_IN_CHANGELOG: Readonly<Record<string, string>> = {
+  '2.2.1': [
+    '表格「已換行」模式下，行內程式碼（`code`）現在也會自動換行，最右欄不再被裁切；「不換行」模式維持原樣。',
+  ].join('\n'),
   '2.2.0': [
     '新增程式內自動更新（免安裝檔精靈）：偵測到新版本時只先提示，待使用者點擊「立即更新」後於 Windows 右下角浮動小視窗即時顯示版本（舊版 → 新版）與下載／安裝進度。',
     '重啟前自動存檔與草稿保護：套用更新前自動把所有已開啟分頁的未儲存變更寫回原檔，未命名分頁自動寫入復原暫存檔並於重啟後自動恢復；若任一存檔失敗即中止重啟並顯示雙語錯誤。',
