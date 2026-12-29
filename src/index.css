@@ -844,6 +844,19 @@ html[data-style='terminal'] .vela-inline-code {
   border-radius: 0px;
 }
 
+/* Data-table wrap mode: inline code inside cells must wrap like body text,
+   and overflow-wrap:anywhere lets auto table layout shrink min-content so
+   the whole table (incl. the right-most column) fits inside the container. */
+table.vela-table-wrap .vela-inline-code {
+  white-space: normal;
+  word-break: break-word;
+}
+
+table.vela-table-wrap th,
+table.vela-table-wrap td {
+  overflow-wrap: anywhere;
+}
+
 /* Long inline code tokens still wrap safely on narrow screens */
 @media (max-width: 640px) {
   .vela-inline-code {

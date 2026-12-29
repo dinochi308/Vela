@@ -460,7 +460,10 @@ export function StyledTable({ children, stylePreset, t, editableCells }: StyledT
             onScroll={updateScrollFade}
             className="overflow-x-auto border-t-[1.5px] border-b-[1.5px] border-on-surface/80"
           >
-            <table ref={tableRef} className="w-full border-collapse text-[0.9em]">
+            <table
+              ref={tableRef}
+              className={`w-full border-collapse text-[0.9em] ${wrapText ? 'vela-table-wrap' : ''}`}
+            >
               <thead>
                 <tr className="border-b border-outline">
                   {headers.map((header, idx) => {
@@ -674,7 +677,10 @@ export function StyledTable({ children, stylePreset, t, editableCells }: StyledT
       {/* Scrollable Table Body with Right Scroll Fade */}
       <div className="relative">
         <div ref={scrollWrapRef} onScroll={updateScrollFade} className="overflow-x-auto">
-          <table ref={tableRef} className="w-full border-collapse text-[0.9em]">
+          <table
+            ref={tableRef}
+            className={`w-full border-collapse text-[0.9em] ${wrapText ? 'vela-table-wrap' : ''}`}
+          >
             <thead>
               <tr
                 className={`${
