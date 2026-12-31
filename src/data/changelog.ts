@@ -3,6 +3,10 @@
 // leading 'v'. Keep entries short: they are shown in the What's New dialog.
 
 export const BUILT_IN_CHANGELOG: Readonly<Record<string, string>> = {
+  '2.2.2': [
+    '狀態列路徑可看完整路徑，點一下直接開啟檔案所在資料夾。',
+    'Windows 的 .md 檔案關聯圖示改為 MD 磚，一眼就能認出 Markdown 檔。',
+  ].join('\n'),
   '2.2.1': [
     '表格「已換行」模式下，行內程式碼（`code`）現在也會自動換行，最右欄不再被裁切；「不換行」模式維持原樣。',
   ].join('\n'),
