@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import type { StylePreset, Translations } from '../i18n/translations';
 import type { DocumentStats, MarkdownDocument } from '../types/document';
+import { revealFileInExplorer } from '../utils/revealPath';
 
 export interface StatusBarProps {
   readonly activeDocument: MarkdownDocument | null;
@@ -20,6 +22,16 @@ export function StatusBar({
 }: StatusBarProps) {
   const isMono = stylePreset === 'mono';
   const isTerminal = stylePreset === 'terminal';
+  const [pathHovered, setPathHovered] = useState(false);
+  const [pathFocused, setPathFocused] = useState(false);
+  const filePath = activeDocument?.filePath;
+  const displayPath = activeDocument ? activeDocument.filePath || activeDocument.name : '';
+  const showPathTooltip = Boolean(filePath) && (pathHovered || pathFocused);
+  const tooltipShapeCls = isTerminal
+    ? 'rounded-none border-outline'
+    : isMono
+      ? 'rounded-[2px] border-outline-variant'
+      : 'rounded-md border-outline-variant shadow-lg';
 
   return (
     <footer className="h-6 flex-shrink-0 bg-surface-dim border-t border-outline-variant px-3 flex items-center justify-between gap-4 text-[11px] font-mono text-on-surface-muted select-none">
@@ -43,15 +55,51 @@ export function StatusBar({
         {activeDocument && (
           <>
             {!isTerminal && <span className="vela-status-sep text-outline-variant">|</span>}
-            <span
-              className={`truncate max-w-[260px] ${
-                isTerminal ? 'text-on-surface' : 'text-on-surface-variant'
-              }`}
-              title={activeDocument.filePath || activeDocument.name}
-            >
-              {activeDocument.isDirty ? (isTerminal ? '* ' : '• ') : ''}
-              {activeDocument.filePath || activeDocument.name}
-            </span>
+            {filePath ? (
+              <button
+                type="button"
+                onClick={(event) => {
+                  if (event.detail > 0) event.currentTarget.blur();
+                  void revealFileInExplorer(filePath);
+                }}
+                onMouseEnter={() => setPathHovered(true)}
+                onMouseLeave={() => setPathHovered(false)}
+                onFocus={() => setPathFocused(true)}
+                onBlur={() => setPathFocused(false)}
+                aria-label={`${displayPath} — ${t.statusRevealInExplorer}`}
+                aria-describedby={showPathTooltip ? 'vela-status-path-tooltip' : undefined}
+                className={`relative inline-flex min-w-0 max-w-[260px] cursor-pointer items-center bg-transparent p-0 text-left font-mono text-[11px] underline-offset-2 hover:text-on-surface hover:underline focus-visible:text-on-surface focus-visible:underline focus-visible:outline-none ${
+                  isTerminal ? 'text-on-surface' : 'text-on-surface-variant'
+                }`}
+              >
+                <span className="min-w-0 truncate">
+                  {activeDocument.isDirty ? (isTerminal ? '* ' : '• ') : ''}
+                  {displayPath}
+                </span>
+                {showPathTooltip && (
+                  <span
+                    role="tooltip"
+                    id="vela-status-path-tooltip"
+                    className={`pointer-events-none absolute bottom-full left-0 z-50 mb-1.5 block w-max max-w-[min(70vw,560px)] whitespace-normal break-all border bg-surface-container px-2.5 py-1.5 text-left font-mono text-[11px] font-normal leading-relaxed text-on-surface shadow-lg ${tooltipShapeCls}`}
+                  >
+                    <span className="block">{filePath}</span>
+                    <span className="mt-0.5 block text-[10px] text-on-surface-muted">
+                      {t.statusRevealInExplorer}
+                    </span>
+                  </span>
+                )}
+              </button>
+            ) : (
+              <span
+                className={`truncate max-w-[260px] ${
+                  isTerminal ? 'text-on-surface' : 'text-on-surface-variant'
+                }`}
+                title={displayPath}
+              >
+                {activeDocument.isDirty ? (isTerminal ? '* ' : '• ') : ''}
+                {displayPath}
+              </span>
+            )}
             {!isTerminal && <span className="vela-status-sep text-outline-variant">|</span>}
             <span className="tabular-nums truncate text-on-surface-muted">
               {isTerminal

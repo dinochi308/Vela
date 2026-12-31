@@ -109,6 +109,7 @@ export interface Translations {
   readonly copyCode: string;
   readonly copiedCode: string;
   readonly statusLines: string;
+  readonly statusRevealInExplorer: string;
   readonly statusWords: string;
   readonly statusTables: string;
   readonly dropHint: string;
@@ -283,6 +284,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     copyCode: '複製',
     copiedCode: '已複製',
     statusLines: '行數',
+    statusRevealInExplorer: '在檔案總管中顯示',
     statusWords: '字數',
     statusTables: '表格',
     dropHint: '拖曳 .md / .pdf 檔案至任意處即可開啟 · Ctrl+F 內文搜尋',
@@ -462,6 +464,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     copyCode: 'Copy',
     copiedCode: 'Copied',
     statusLines: 'Lines',
+    statusRevealInExplorer: 'Reveal in File Explorer',
     statusWords: 'Words',
     statusTables: 'Tables',
     dropHint: 'Drop .md / .pdf files anywhere · Ctrl+F to find in doc',
