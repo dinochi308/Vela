@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 /**
- * Generates Vela's galaxy star-sail icons:
- * - build/icon.png (512x512 RGBA PNG)
- * - build/icon.ico (Windows multi-size PNG-in-ICO: 16, 24, 32, 48, 64, 128, 256)
+ * Generates Vela's icons:
+ * - build/icon.png (512x512 RGBA PNG) and build/icon.ico (Windows multi-size
+ *   PNG-in-ICO: 16, 24, 32, 48, 64, 128, 256) — the galaxy star-sail app icon.
+ * - build/icon-md.ico (same 7 sizes) — the "MD" tile (Option A, Glyph Tile)
+ *   used as the Windows .md file-association icon.
  *
- * Pure Node.js (zero native dependencies) with 4x4 supersampled anti-aliasing.
+ * Pure Node.js (zero native dependencies) with supersampled anti-aliasing.
  */
 
 import fs from 'node:fs';
@@ -401,7 +403,94 @@ function samplePixel512(x, y) {
   return out;
 }
 
-function renderIcon(size, samplesPerAxis) {
+// ---------------------------------------------------------------------------
+// Markdown file icon (Option A "Glyph Tile", mirrors options/vela-md-option-a.svg)
+// 512x512 viewBox:
+//   tile     rounded rect (18,18) 476x476 rx112, fill #1B1E24, stroke #343A46 8
+//   accent   rounded rect (202,352) 108x18 rx9, fill #38BDF8
+//   M path   M 140,300 L 140,190 L 183,284 L 226,190 L 226,300 (stroke 32, round join, butt cap)
+//   D path   M 284,190 H 325 A 47,47 0 0 1 325,284 H 284 Z (stroke 32, round join)
+// ---------------------------------------------------------------------------
+const MD_TILE_FILL = [27, 30, 36]; // #1B1E24
+const MD_TILE_STROKE = [52, 58, 70]; // #343A46
+const MD_ACCENT = [56, 189, 248]; // #38BDF8
+const MD_GLYPH = [245, 247, 250]; // #F5F7FA
+
+const MD_M_POINTS = [
+  [140, 300],
+  [140, 190],
+  [183, 284],
+  [226, 190],
+  [226, 300],
+];
+const MD_STROKE_HALF = 16;
+const MD_GLYPH_AA = 1.2;
+
+function mdGlyphDistance(x, y, strokeHalf = MD_STROKE_HALF, scale = 1) {
+  // Optional optical scaling for tiny raster sizes: scale the glyph geometry
+  // about the glyph center (same paths/proportions, just larger and bolder).
+  let gx = x;
+  let gy = y;
+  if (scale !== 1) {
+    gx = 256 + (x - 256) / scale;
+    gy = 237 + (y - 237) / scale;
+  }
+  const half = strokeHalf / scale;
+
+  // M: round joins at the vertices, flat (butt) ends at the two bottom tips (y = 300).
+  const mDist = distToPolyline(gx, gy, MD_M_POINTS).dist;
+  const mSd = Math.max(mDist - half, gy - 300);
+
+  // D: closed outline — left stem (x=284), top/bottom bars (y=190/284), right
+  // semicircle r=47 centered at (325,237). The arc meets the bars tangentially.
+  const dx = gx - 325;
+  const dy = gy - 237;
+  let dDist = Math.min(
+    distToSegment(gx, gy, 284, 190, 325, 190),
+    distToSegment(gx, gy, 284, 284, 325, 284),
+    distToSegment(gx, gy, 284, 190, 284, 284),
+  );
+  if (dx >= 0) {
+    dDist = Math.min(dDist, Math.abs(Math.hypot(dx, dy) - 47));
+  }
+  const dSd = dDist - half;
+
+  return Math.min(mSd, dSd) * scale;
+}
+
+function samplePixel512Md(x, y, hint = null) {
+  const out = [0, 0, 0, 0];
+
+  // Tile: outer rounded box (stroke color), then inset fill box.
+  const outerSd = sdRoundedBox(x, y, 256, 256, 242, 242, 116);
+  if (outerSd > 1) return out;
+  blendOver(out, MD_TILE_STROKE, clamp01(0.5 - outerSd));
+
+  const innerSd = sdRoundedBox(x, y, 256, 256, 234, 234, 108);
+  blendOver(out, MD_TILE_FILL, clamp01(0.5 - innerSd));
+
+  // Cyan short underline.
+  const underlineSd = sdRoundedBox(x, y, 256, 361, 54, 9, 9);
+  blendOver(out, MD_ACCENT, clamp01(0.5 - underlineSd));
+
+  // Geometric "MD" monoline glyphs.
+  const glyphSd = hint
+    ? mdGlyphDistance(x, y, hint.strokeHalf, hint.scale)
+    : mdGlyphDistance(x, y);
+  if (glyphSd < MD_GLYPH_AA) {
+    blendOver(out, MD_GLYPH, clamp01(0.5 - glyphSd / MD_GLYPH_AA));
+  }
+
+  return out;
+}
+
+// Optical hint for the 16px layer only: at 512 -> 16 scale the 32-unit strokes
+// are 1px and the M/D gap is under 1px, so the glyphs fuse. Scaling the same
+// geometry up 1.25x with a 40-unit stroke keeps "MD" legible at 16px; all
+// larger layers rasterize the unmodified SVG geometry.
+const MD_16PX_HINT = { scale: 1.25, strokeHalf: 20 };
+
+function renderIcon(size, samplesPerAxis, sampler = samplePixel512) {
   const rgba = Buffer.alloc(size * size * 4);
   const totalSamples = samplesPerAxis * samplesPerAxis;
   const scale = 512 / size;
@@ -417,7 +506,7 @@ function renderIcon(size, samplesPerAxis) {
         const y = (py + (sy + 0.5) / samplesPerAxis) * scale;
         for (let sx = 0; sx < samplesPerAxis; sx += 1) {
           const x = (px + (sx + 0.5) / samplesPerAxis) * scale;
-          const c = samplePixel512(x, y);
+          const c = sampler(x, y);
           // Premultiply for accurate alpha averaging
           rAcc += c[0] * c[3];
           gAcc += c[1] * c[3];
@@ -462,3 +551,16 @@ for (const size of icoSizes) {
 const icoBuf = encodeICO(icoEntries);
 fs.writeFileSync(path.join(BUILD_DIR, 'icon.ico'), icoBuf);
 console.log(`Done! build/icon.png (${png512.length} bytes), build/icon.ico (${icoBuf.length} bytes, ${icoEntries.length} layers).`);
+
+console.log('Generating Markdown file icon (Option A Glyph Tile)...');
+const mdIcoEntries = [];
+for (const size of icoSizes) {
+  const ss = size <= 32 ? 8 : size <= 64 ? 6 : size <= 128 ? 4 : 3;
+  const hint = size <= 16 ? MD_16PX_HINT : null;
+  console.log(`Generating icon-md.ico layer ${size}x${size} (${ss}x${ss} SSAA${hint ? ', 16px optical hint' : ''})...`);
+  mdIcoEntries.push({ size, png: renderIcon(size, ss, (x, y) => samplePixel512Md(x, y, hint)) });
+}
+
+const mdIcoBuf = encodeICO(mdIcoEntries);
+fs.writeFileSync(path.join(BUILD_DIR, 'icon-md.ico'), mdIcoBuf);
+console.log(`Done! build/icon-md.ico (${mdIcoBuf.length} bytes, ${mdIcoEntries.length} layers).`);

@@ -35,6 +35,16 @@
   !insertmacro _VelaFixAssoc "mkd"
 !macroend
 
+; APP_ASSOCIATE points Vela.Markdown\DefaultIcon at the app executable, which
+; makes .md files look like the Vela app icon. The dedicated "MD" tile icon is
+; bundled next to the executable, so point the ProgID at it and ask Explorer
+; to refresh file-association icons. SHCTX follows the same shell context the
+; association macros wrote to (currentUser -> HKCU, perMachine -> HKLM).
+!macro NSIS_HOOK_POSTINSTALL
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Vela.Markdown\DefaultIcon" "" "$\"$INSTDIR\icon-md.ico$\",0"
+  !insertmacro UPDATEFILEASSOC
+!macroend
+
 !macro _VelaCleanAssoc EXT
   ReadRegStr $R0 SHELL_CONTEXT "Software\Classes\.${EXT}" ""
   ${If} $R0 == "Vela.Markdown"

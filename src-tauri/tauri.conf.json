@@ -35,6 +35,9 @@
     "icon": [
       "../build/icon.ico"
     ],
+    "resources": {
+      "../build/icon-md.ico": "icon-md.ico"
+    },
     "fileAssociations": [
       {
         "ext": [
